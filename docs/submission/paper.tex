@@ -199,32 +199,13 @@ the extraction model is \texttt{openrouter/openai/gpt-4o} and the agent-loop mod
 \texttt{openrouter/auto}. Seeds control data splits and synthesis, and reported values are means
 over seeds unless noted.
 
-Table~\ref{tab:design} maps each question to what is varied and what is held fixed. Metrics fall
+Table~\ref{tab:design} in Appendix~A maps each question to what is varied and what is held fixed. Metrics fall
 into four groups: extraction quality (precision, recall, F1), downstream utility
 (minority-F1, ROC-AUC, R$^2$), sampler diagnostics (fidelity, correlation score, KS, bias), and
 practical cost (USD, latency, token counts). Keeping these groups separate is essential: a high
 sampler diagnostic does not imply correct source statistics or useful downstream predictions.
 
-\begin{table*}[t]
-\centering
-\small
-\begin{tabular}{llll}
-\toprule
-Question & Varied & Held fixed & Evidence \\
-\midrule
-Q1 & Source document & Gold standard & Extraction counts; fidelity \\
-Q2 & Synthesizer, learner & Train-fold summaries & 30 paired splits \\
-Q3 & Prompt, model, case type & Challenge gold & Five repetitions per case \\
-Q4 & Iterations, noise schedule & Domain, seed & 40 paired cells per budget \\
-Q5 & Pipeline stage & Source document & Per-stage cost and time \\
-Q6 & Corruption, threshold strategy & Specification, data & Controlled probes \\
-Q7 & Review decision & Claim set, seeds & 55 claims; 30 seeds \\
-\bottomrule
-\end{tabular}
-\caption{Experimental design matrix. Each row states the manipulated factor, the controlled
-factor, and the artifact that supports the answer.}
-\label{tab:design}
-\end{table*}
+
 
 \begin{description}
 \item[Q1: Real documents.] Three heterogeneous papers (a randomized trial, an NHANES comparison,
@@ -454,11 +435,68 @@ as the basis for dataset release decisions. Until those steps are complete, the 
 read as an assisted, auditable prototype rather than an autonomous research assistant.
 
 \appendix
-\section{Result-backed tables}
+\section*{Appendix A: Protocols, Provenance, and Result Tables}
 \label{sec:appendix}
 
-All tables below are generated from committed result files by
-\texttt{analysis/paper\_artifacts.py} and checked against the repository results by the test suite.
+The main text ends at the conclusion within the workshop's seven-page limit for main content. This
+appendix and the references that follow are excluded from that limit. We collect here the material
+needed to audit the main-text claims without interrupting the narrative. Section~A.1 records how
+every table is generated, Section~A.2 states the experimental design, Section~A.3 defines the
+metrics, and Section~A.4 groups the result tables by question.
+
+\subsection*{A.1 Provenance and regeneration}
+
+Every number in the paper is taken from a committed CSV under \texttt{results/} or
+\texttt{analysis/}. The table bodies are produced by \texttt{analysis/paper\_artifacts.py}, which
+reads those files and fails when a row count, a seed count, or a manifest hash no longer matches.
+Regenerating the paper is therefore a consistency check rather than a transcription task: editing a
+result file without updating the paper breaks the automated guard. Live studies record the model,
+command, seeds, token usage, and cost in a run manifest. The caller-schema extraction manifest, for
+example, records the 21 calls (\$0.122, 44.4 seconds) that support the three-paper Q1 result.
+Frozen historical artifacts remain in the repository for provenance but are never mixed with
+current measurements.
+
+\subsection*{A.2 Experimental design}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Question & Varied & Held fixed & Evidence \\
+\midrule
+Q1 & Source document & Gold standard & Extraction counts; fidelity \\
+Q2 & Synthesizer, learner & Train-fold summaries & 30 paired splits \\
+Q3 & Prompt, model, case type & Challenge gold & Five repetitions per case \\
+Q4 & Iterations, noise schedule & Domain, seed & 40 paired cells per budget \\
+Q5 & Pipeline stage & Source document & Per-stage cost and time \\
+Q6 & Corruption, threshold strategy & Specification, data & Controlled probes \\
+Q7 & Review decision & Claim set, seeds & 55 claims; 30 seeds \\
+\bottomrule
+\end{tabular}
+\caption{Experimental design matrix. Each row states the manipulated factor, the controlled
+factor, and the artifact that supports the answer.}
+\label{tab:design}
+\end{table*}
+
+\subsection*{A.3 Metric definitions}
+
+Extraction quality is reported as micro-averaged precision, recall, and F1: true positives are
+predicted statistics that match a gold item by name or numeric value, false positives are
+predicted statistics with no gold match, and false negatives are gold items never recovered.
+Downstream utility uses minority-F1 and ROC-AUC for classification, and R$^2$ and RMSE for
+regression; ROC-AUC is the class-orientation-free comparison when encoded labels differ. Sampler
+diagnostics include fidelity, correlation score, KS fit, and bias, all computed against the
+declared specification; they measure reproduction of that specification, not its correctness.
+Trust adds grounding and plausibility signals, and cost is measured in USD, wall seconds, and
+tokens. The distinction between sampler diagnostics and external utility is the reason the paper
+reports both kinds of evidence and never treats the former as proof of source fidelity.
+
+\subsection*{A.4 Result tables}
+
+The tables below are grouped by question. Q1 and Q7 appear in the main text because they carry the
+headline extraction result and the review-gate finding; the remaining tables are placed here to
+keep the main narrative readable. Each table caption names the question and the protocol.
 
 \begin{table*}[t]
 \centering
