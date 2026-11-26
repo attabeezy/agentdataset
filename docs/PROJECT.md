@@ -779,7 +779,7 @@ Numbers quoted in the paper are transcribed from `results/`, which stays here.
   - Add tests for new benchmark schemas, regression metrics, nonlinear-model preprocessing, threshold selection without test leakage, privacy-label changes, matrix diagnostics/repair, and challenge-set scoring.
   - Keep live web/API tests separate from the default unit-test suite.
   - **Done when:** `pytest` passes and result-schema regressions are caught automatically.
-  - **Result:** 233 default tests pass, including result-to-paper reconciliation against `docs/submission/paper.tex` (AAAI 2027 AI4Research submission) and the new review-gate study contracts. The suite also reports 7 skipped (gitignored cached-paper fixtures and baseline files deliberately regenerated in the 2026-11-23 snapshot) and 1 deselected (the credentialed `live_e2e` test, excluded via `addopts`).
+  - **Result:** 237 default tests pass, including result-to-paper reconciliation against `docs/submission/paper.tex` (AAAI 2027 AI4Research submission) and the new review-gate study contracts. The suite also reports 7 skipped (gitignored cached-paper fixtures and baseline files deliberately regenerated in the 2026-11-23 snapshot) and 1 deselected (the credentialed `live_e2e` test, excluded via `addopts`).
 
 - [ ] **Perform final paper consistency and build checks.**
   - Rebuild all tables from saved result files.
@@ -787,7 +787,7 @@ Numbers quoted in the paper are transcribed from `results/`, which stays here.
   - Confirm the co-author list and affiliations and resolve the existing author-block TODO.
   - Proofread specifically for stale claims from the earlier single-seed narrative.
   - **Done when:** the built PDF matches committed results and contains no unresolved submission TODOs.
-  - **Status:** technical checks pass after migration to the official NeurIPS 2026 template: ten generated table fragments match committed results; main text ends on page 9 and references start on page 10; the 25-page PDF has embedded Type 1 fonts; and the final log has no undefined references, citation warnings, overfull boxes, or stale result claims. The official NeurIPS checklist is complete. This item remains open only for confirmed camera-ready author names/affiliations and removal of the deliberate author-block TODO.
+  - **Status:** technical checks pass for the AAAI 2027 AI4Research submission: eleven generated table fragments match committed results; the main text (through the conclusion) ends on page 5, references run on pages 5--6, and the supplementary appendix runs on pages 6--9; the 9-page PDF has embedded Type 1 fonts; and the final log has no undefined references, citation warnings, or overfull boxes. This item remains open only for the final proofread.
 
 ### 9.11 Recommended execution order
 
