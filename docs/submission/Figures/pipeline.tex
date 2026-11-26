@@ -1,0 +1,110 @@
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+\definecolor{deepblue}{HTML}{1F4E79}
+\definecolor{skyblue}{HTML}{DCEAF7}
+\definecolor{teal}{HTML}{2E7D6F}
+\definecolor{lightteal}{HTML}{E0F2EF}
+\definecolor{amber}{HTML}{B35C00}
+\definecolor{lightamber}{HTML}{FCEBD8}
+\definecolor{darkgray}{HTML}{333333}
+\definecolor{lightgray}{HTML}{F2F2F2}
+
+\tikzset{
+  arr/.style={-{Latex[length=2.2mm,width=1.8mm]}, line width=1.1pt, color=darkgray},
+  dashedarr/.style={arr, dashed, color=amber},
+  feedback/.style={arr, color=teal, bend right=28},
+  block/.style={
+    draw=deepblue, thick, rounded corners=3pt, fill=skyblue,
+    align=center, font=\scriptsize, text=deepblue, inner sep=5pt, minimum height=13mm
+  },
+  decision/.style={
+    draw=amber, thick, diamond, aspect=1.9, fill=lightamber,
+    align=center, font=\scriptsize, text=amber, inner sep=2pt
+  },
+  artifact/.style={
+    draw=darkgray, thick, rounded corners=2pt, fill=lightgray,
+    align=center, font=\scriptsize, text=darkgray, inner sep=4pt
+  },
+  note/.style={font=\scriptsize\itshape, text=darkgray, align=center}
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------- Evidence acquisition ----------
+\node[block, text width=24mm] (query) at (0,0)
+  {\textbf{Research query}\\[1pt]topic + target scope};
+\node[block, text width=37mm] (discovery) at (4.6,0)
+  {\textbf{Discovery}\\[1pt]query expansion; ranked funnel;\\URL dedup; availability rank};
+\node[block, text width=34mm] (fetch) at (9.0,0)
+  {\textbf{Fetch + parse}\\[1pt]HTML / PDF to text;\\layout-aware Markdown};
+\node[block, text width=42mm] (extract) at (13.4,0)
+  {\textbf{Evidence-bearing extraction}\\[1pt]chunked LLM; schema-guided;\\value + locator + claim type};
+
+% ---------- Review and specification ----------
+\node[block, text width=34mm] (claims) at (2.6,-2.5)
+  {\textbf{Claim pool}\\[1pt]reported / derived / inferred;\\unsupported values kept};
+\node[block, text width=31mm] (human) at (7.4,-2.5)
+  {\textbf{Human override}\\[1pt]\texttt{review} command;\\audit log};
+\node[decision] (review) at (13.4,-2.5)
+  {\textbf{Agent review}\\accept / reject / defer};
+\node[block, text width=40mm] (spec) at (13.4,-4.8)
+  {\textbf{Reviewed specification}\\[1pt]accepted claims only;\\variables + correlations};
+\node[block, text width=42mm] (reconcile) at (18.6,-4.8)
+  {\textbf{Reconciliation module}\\[1pt]name / unit / population match;\\pooled or kept separate};
+
+% ---------- Synthesis and validation ----------
+\node[block, text width=42mm] (synth) at (18.6,-7.0)
+  {\textbf{Gaussian-copula synthesis}\\[1pt]parametric marginals; rank\\transform; opt-in PSD repair};
+\node[block, text width=40mm] (validate) at (23.7,-7.0)
+  {\textbf{Validation}\\[1pt]KS / corr / bias / dispersion;\\trust + claim grounding};
+\node[decision] (loop) at (28.4,-7.0)
+  {\textbf{Agentic loop}\\critique + noise pivot};
+
+% ---------- Outputs ----------
+\node[artifact, text width=35mm] (audit) at (12.0,-9.5)
+  {\textbf{Audit trail}\\[1pt]review decisions;\\reconciliation choices};
+\node[artifact, text width=36mm] (artifacts) at (23.7,-9.5)
+  {\textbf{Artifacts}\\[1pt]\texttt{data.csv}; \texttt{DATACARD.md};\\provenance manifest};
+
+% ---------- Acquisition edges ----------
+\draw[arr] (query) -- (discovery);
+\draw[arr] (discovery) -- (fetch);
+\draw[arr] (fetch) -- (extract);
+\draw[arr] (extract) -- (review);
+
+% ---------- Review edges ----------
+\draw[arr] (claims) -- (human);
+\draw[arr] (human) -- (review);
+\draw[arr] (review) -- node[left, note, pos=0.55] {accepted} (spec);
+\draw[arr] (spec) -- (reconcile);
+
+% ---------- Synthesis / validation edges ----------
+\draw[arr] (reconcile) -- (synth);
+\draw[arr] (synth) -- (validate);
+\draw[arr] (validate) -- node[above, note, yshift=6pt] {next action} (loop);
+\draw[feedback] (loop.south) .. controls (23.5,-9.2) and (18.5,-9.2) ..
+  node[below, note, pos=0.5, yshift=-2pt] {refine} (synth.south);
+\draw[arr] (validate) -- (artifacts);
+
+% ---------- Audit edges ----------
+\draw[dashedarr] (spec.south west) -- node[below left, note, pos=0.65] {decisions} (audit.north);
+
+% ---------- Grouping ----------
+\begin{scope}[on background layer]
+  \node[draw=deepblue!45, dotted, rounded corners, inner sep=7pt,
+        fit=(query)(discovery)(fetch)(extract)] {};
+  \node[draw=teal!45, dotted, rounded corners, inner sep=7pt,
+        fit=(claims)(human)(review)(spec)(reconcile)] {};
+  \node[draw=amber!45, dotted, rounded corners, inner sep=7pt,
+        fit=(synth)(validate)(loop)(artifacts)(audit)] {};
+\end{scope}
+
+\node[note] at (6.5,1.1) {\textbf{Evidence acquisition}};
+\node[note] at (7.6,-1.6) {\textbf{Review + specification}};
+\node[note] at (19.5,-10.5) {\textbf{Synthesis + audit}};
+
+\end{tikzpicture}
+\end{document}

@@ -4,6 +4,8 @@
 *.log
 *.out
 *.pdf
+!Figures/pipeline.pdf
 *.synctex.gz
 build*.txt
 bibtex.txt
+compile.txt

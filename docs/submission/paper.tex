@@ -87,7 +87,18 @@ AgentDataset converts a research query into a synthetic table through four modul
 takes an explicit artifact as input and emits an explicit artifact: source records, claims, a
 reviewed specification, and finally a table with a validation report. This design makes it
 possible to audit which source supports each generated statistic, and to measure modules
-separately rather than only through end-to-end scores.
+separately rather than only through end-to-end scores. Figure~\ref{fig:pipeline} shows the full
+pipeline, including the review gate, the reconciliation branch, and the audit trail.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/pipeline}
+\caption{The AgentDataset pipeline. Solid arrows are the default path; dashed arrows carry review
+and reconciliation decisions to the audit trail; the teal arrow is the agentic refinement loop.
+Every statistic enters synthesis as an evidence-bearing claim, so a generated row can be traced to
+the source passage that supports it.}
+\label{fig:pipeline}
+\end{figure*}
 
 \subsection{Discovery and evidence-bearing extraction}
 \label{sec:extract}
@@ -114,6 +125,13 @@ correlation pairs. A separate reconciliation module instead groups measures by n
 unit, and study context, keeps per-study estimates side by side, and records a decision for each
 merge; incompatible populations remain separate. Wiring that module into the default workflow is
 ongoing work, and Section~\ref{sec:q7} measures the gate rather than assuming that it helps.
+
+In practice, a user runs \texttt{agentdataset discover} to inspect candidates,
+\texttt{agentdataset run} to stage claims for review, \texttt{agentdataset review} to accept or
+override agent decisions, \texttt{agentdataset synthesize} to generate the table, and
+\texttt{agentdataset validate} to audit the result. This sequence keeps the human in the loop at
+the two points where evidence is weakest: source selection and claim approval. The CLI is the only
+interface; all commands emit machine-readable artifacts under a session directory.
 
 \subsection{Gaussian-copula synthesis}
 \label{sec:synth}
@@ -180,6 +198,33 @@ measured stages they bypass. All live calls were routed through OpenRouter via \
 the extraction model is \texttt{openrouter/openai/gpt-4o} and the agent-loop model is
 \texttt{openrouter/auto}. Seeds control data splits and synthesis, and reported values are means
 over seeds unless noted.
+
+Table~\ref{tab:design} maps each question to what is varied and what is held fixed. Metrics fall
+into four groups: extraction quality (precision, recall, F1), downstream utility
+(minority-F1, ROC-AUC, R$^2$), sampler diagnostics (fidelity, correlation score, KS, bias), and
+practical cost (USD, latency, token counts). Keeping these groups separate is essential: a high
+sampler diagnostic does not imply correct source statistics or useful downstream predictions.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Question & Varied & Held fixed & Evidence \\
+\midrule
+Q1 & Source document & Gold standard & Extraction counts; fidelity \\
+Q2 & Synthesizer, learner & Train-fold summaries & 30 paired splits \\
+Q3 & Prompt, model, case type & Challenge gold & Five repetitions per case \\
+Q4 & Iterations, noise schedule & Domain, seed & 40 paired cells per budget \\
+Q5 & Pipeline stage & Source document & Per-stage cost and time \\
+Q6 & Corruption, threshold strategy & Specification, data & Controlled probes \\
+Q7 & Review decision & Claim set, seeds & 55 claims; 30 seeds \\
+\bottomrule
+\end{tabular}
+\caption{Experimental design matrix. Each row states the manipulated factor, the controlled
+factor, and the artifact that supports the answer.}
+\label{tab:design}
+\end{table*}
 
 \begin{description}
 \item[Q1: Real documents.] Three heterogeneous papers (a randomized trial, an NHANES comparison,
@@ -255,15 +300,36 @@ data and captures nonlinear structure beyond pairwise correlations. Selecting a 
 synthetic validation data raises Adult minority F1 from .381 to .617 without real test labels, but
 cannot remove the ranking deficit (Table~\ref{tab:calibration}).
 
+\begin{table*}[t]
+\centering
+\begin{tabular}{lllllll}
+\toprule
+Dataset & Model & TRTR & AgentDataset & One-shot & Independent & SDV \\
+\midrule
+Adult & LR & .542/.850 & .381/.850 & .382/.850 & .000/.509 & .112/.838 \\
+ & HGB & .586/.873 & .359/.847 & .362/.847 & .000/.517 & .102/.836 \\
+Pima & LR & .621/.819 & .560/.818 & .547/.818 & .000/.413 & .548/.818 \\
+ & HGB & .591/.781 & .519/.725 & .514/.718 & .281/.496 & .483/.695 \\
+German & LR & .184/.627 & .085/.611 & .067/.624 & .000/.470 & .036/.619 \\
+ & HGB & .345/.613 & .251/.531 & .271/.536 & .234/.485 & .245/.542 \\
+\midrule
+Concrete & LR & .598/10.44 & .587/10.59 & .586/10.60 & -.026/16.73 & -1.320/20.22 \\
+ & HGB & .926/4.46 & .528/11.31 & .497/11.66 & -.256/18.48 & .622/10.08 \\
+\bottomrule
+\end{tabular}
+\caption{Extended TSTR utility, 30 seeds (Q2). Cells are minority-F1/ROC-AUC for classification
+and R$^2$/RMSE for regression; the last two columns are independent marginals and SDV.}
+\label{tab:utility}
+\end{table*}
+
 \subsection{Q3: Extraction}
 \label{sec:q3}
 
 Prompt compression saves tokens but costs extraction quality. On the challenge set, the Caveman
 prompt reaches F1 .710 against .778 for the schema-matched natural-language prompt, with
 hallucination rising from .098 to .154; regex reaches F1 .156 and is retained only as a documented,
-near-silent baseline. Variable-name accuracy stays in the 0.44--0.56 range
-(\texttt{results/extraction\_challenge\_summary.csv}): extracting a number is easier than
-assigning it to the right variable. Provider cost and latency are small but non-trivial
+near-silent baseline. Variable-name accuracy stays in the 0.44--0.56 range in the challenge summary:
+extracting a number is easier than assigning it to the right variable. Provider cost and latency are small but non-trivial
 (Table~\ref{tab:provider}).
 
 \subsection{Q4: Optimization budget}
@@ -313,6 +379,33 @@ values. Reconciliation of the three gold specifications kept the one shared vari
 (\texttt{age}) separate rather than averaging across incompatible studies. These are mechanism
 and calibration results, not evidence that review improves downstream utility.
 
+\begin{table*}[t]
+\centering
+\begin{tabular}{llllll}
+\toprule
+Source & Condition & Variables & Pairs applied & Fidelity & Correlation \\
+\midrule
+CDC/NHANES & Gold & 3.0 & 0.0 & 95.3 & 99.3 \\
+ & No review gate & 7.0 & 0.0 & 96.7 & 99.4 \\
+ & Agent reviewed & 1.0 & 0.0 & 98.7 & 100.0 \\
+\midrule
+CALERIE RCT & Gold & 3.0 & 0.0 & 95.2 & 96.8 \\
+ & No review gate & 12.0 & 0.0 & 96.9 & 96.7 \\
+ & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
+\midrule
+Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
+ & No review gate & 7.0 & 3.0 & 97.4 & 98.1 \\
+ & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
+\bottomrule
+\end{tabular}
+\caption{Agentic review gate and reconciliation study (Q7). Gold is a reduced
+numeric specification synthesized once at fixed noise, not the looped Q1 gold
+specification; ``no review gate'' accepts every claim, including recorded
+unsupported extractions; ``agent reviewed'' accepts only claims the production
+reviewer approved. Metrics are means over 30 seeds at fixed noise.}
+\label{tab:review_gate}
+\end{table*}
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
@@ -324,6 +417,19 @@ weak on variable identity, scope, and abstention. The review gate rejects unsupp
 also discards most verified ones, so prompt calibration and the human override are required before
 it can be the default. Results are bounded by four datasets and three papers, exclude human review
 time, and do not address distribution shift between a published summary and a target population.
+
+\subsection{Where results contradicted expectations}
+\label{sec:expectations}
+
+We expected the agentic loop to improve downstream utility over a one-shot copula. The 30-seed
+study showed otherwise: one-shot and looped synthesis are nearly identical on classification,
+and the reported correlations, not refinement, supply the gain. We also expected the review gate to
+select the reliable claims among unsupported ones. It rejected every unsupported claim but also
+accepted only 3 of 20 verified claims. Both surprises point to the same lesson: added machinery
+does not help unless its contribution is measured against a direct baseline and checked for
+failure modes. This is why the paper reports one-shot, independent-marginal, and SDV baselines
+alongside the full pipeline, and why the review gate is presented as a mechanism study rather than
+a performance claim.
 
 The evidence is also tiered. The frozen core measurements support claims about extraction,
 synthesis, and diagnostics; the separate Q7 study supports claims about the review and
@@ -338,8 +444,14 @@ each statistic as an evidence-bearing claim and keeping the synthesis specificat
 Experiments show that ranking signal and marginals survive, while minority-class and nonlinear
 utility do not, and that the internal score cannot detect upstream parameter error. The practical
 insight is that an assisted pipeline can be auditable without claiming source fidelity or privacy.
-A current limitation is the narrow dependence model and the conservative review gate; validating
-against independent evidence is the concrete next step.
+
+Three concrete next steps follow from the evidence. First, calibrate the review prompt against a
+balanced set of accepted and rejected claims, then measure post-review claim F1 rather than only
+decision counts. Second, wire the reconciliation module into the default merge path and test it on
+fixtures with unit changes, subgroup differences, and conflicting estimates. Third, validate
+synthetic tables against independent evidence and downstream tasks, replacing the internal score
+as the basis for dataset release decisions. Until those steps are complete, the system should be
+read as an assisted, auditable prototype rather than an autonomous research assistant.
 
 \appendix
 \section{Result-backed tables}
@@ -363,27 +475,7 @@ Student health & 1 & OK & .686 & --- & 98.45 / 96.81 \\
 \label{tab:realpapers}
 \end{table*}
 
-\begin{table*}[t]
-\centering
-\begin{tabular}{lllllll}
-\toprule
-Dataset & Model & TRTR & AgentDataset & One-shot & Independent & SDV \\
-\midrule
-Adult & LR & .542/.850 & .381/.850 & .382/.850 & .000/.509 & .112/.838 \\
- & HGB & .586/.873 & .359/.847 & .362/.847 & .000/.517 & .102/.836 \\
-Pima & LR & .621/.819 & .560/.818 & .547/.818 & .000/.413 & .548/.818 \\
- & HGB & .591/.781 & .519/.725 & .514/.718 & .281/.496 & .483/.695 \\
-German & LR & .184/.627 & .085/.611 & .067/.624 & .000/.470 & .036/.619 \\
- & HGB & .345/.613 & .251/.531 & .271/.536 & .234/.485 & .245/.542 \\
-\midrule
-Concrete & LR & .598/10.44 & .587/10.59 & .586/10.60 & -.026/16.73 & -1.320/20.22 \\
- & HGB & .926/4.46 & .528/11.31 & .497/11.66 & -.256/18.48 & .622/10.08 \\
-\bottomrule
-\end{tabular}
-\caption{Extended TSTR utility, 30 seeds (Q2). Cells are minority-F1/ROC-AUC for classification
-and R$^2$/RMSE for regression; the last two columns are independent marginals and SDV.}
-\label{tab:utility}
-\end{table*}
+
 
 \begin{table*}[t]
 \centering
@@ -528,32 +620,7 @@ Artifact writing & --- & --- & --- & .08 \\
 \label{tab:e2e}
 \end{table*}
 
-\begin{table*}[t]
-\centering
-\begin{tabular}{llllll}
-\toprule
-Source & Condition & Variables & Pairs applied & Fidelity & Correlation \\
-\midrule
-CDC/NHANES & Gold & 3.0 & 0.0 & 95.3 & 99.3 \\
- & No review gate & 7.0 & 0.0 & 96.7 & 99.4 \\
- & Agent reviewed & 1.0 & 0.0 & 98.7 & 100.0 \\
-\midrule
-CALERIE RCT & Gold & 3.0 & 0.0 & 95.2 & 96.8 \\
- & No review gate & 12.0 & 0.0 & 96.9 & 96.7 \\
- & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
-\midrule
-Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
- & No review gate & 7.0 & 3.0 & 97.4 & 98.1 \\
- & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
-\bottomrule
-\end{tabular}
-\caption{Agentic review gate and reconciliation study (Q7). Gold is a reduced
-numeric specification synthesized once at fixed noise, not the looped Q1 gold
-specification; ``no review gate'' accepts every claim, including recorded
-unsupported extractions; ``agent reviewed'' accepts only claims the production
-reviewer approved. Metrics are means over 30 seeds at fixed noise.}
-\label{tab:review_gate}
-\end{table*}
+
 
 \bibliography{aaai2027}
 \end{document}
