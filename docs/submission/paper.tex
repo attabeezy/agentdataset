@@ -93,10 +93,10 @@ pipeline, including the review gate, the reconciliation branch, and the audit tr
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{Figures/pipeline}
-\caption{The AgentDataset pipeline. Solid arrows are the default path; dashed arrows carry review
-and reconciliation decisions to the audit trail; the teal arrow is the agentic refinement loop.
-Every statistic enters synthesis as an evidence-bearing claim, so a generated row can be traced to
-the source passage that supports it.}
+\caption{The AgentDataset pipeline. Solid arrows are the default path; dashed teal arrows are audit
+links from the reviewed specification and reconciliation; the amber arrow is the agentic refinement
+loop. Every statistic enters synthesis as an evidence-bearing claim, so a generated row can be
+traced to the source passage that supports it.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -360,11 +360,12 @@ values. Reconciliation of the three gold specifications kept the one shared vari
 (\texttt{age}) separate rather than averaging across incompatible studies. These are mechanism
 and calibration results, not evidence that review improves downstream utility.
 
-\begin{table*}[t]
-\centering
+\begin{center}
+\small
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{llllll}
 \toprule
-Source & Condition & Variables & Pairs applied & Fidelity & Correlation \\
+Source & Condition & Vars & Pairs & Fid. & Corr. \\
 \midrule
 CDC/NHANES & Gold & 3.0 & 0.0 & 95.3 & 99.3 \\
  & No review gate & 7.0 & 0.0 & 96.7 & 99.4 \\
@@ -379,13 +380,13 @@ Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
  & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
 \bottomrule
 \end{tabular}
-\caption{Agentic review gate and reconciliation study (Q7). Gold is a reduced
+\captionof{table}{Agentic review gate and reconciliation study (Q7). Gold is a reduced
 numeric specification synthesized once at fixed noise, not the looped Q1 gold
 specification; ``no review gate'' accepts every claim, including recorded
 unsupported extractions; ``agent reviewed'' accepts only claims the production
 reviewer approved. Metrics are means over 30 seeds at fixed noise.}
 \label{tab:review_gate}
-\end{table*}
+\end{center}
 
 \section{Discussion and limitations}
 \label{sec:discussion}
@@ -481,8 +482,8 @@ the numbers still agree.
 
 \subsection*{A.2 Experimental design}
 
-Table~\ref{tab:design} states the manipulated factor, the controlled factor, and the supporting
-artifact for each question. The design is deliberately modular: Q1 varies the source document while
+Table~\ref{tab:design} states the manipulated and controlled factors for each question; the
+supporting artifact is named in the question setup. The design is deliberately modular: Q1 varies the source document while
 holding the gold standard fixed; Q2 holds extraction perfect by using train-fold gold summaries so
 that only the synthesizer and learner vary; Q3 varies prompt style, model, and case type against a
 challenge gold set; Q4 varies iteration count and noise schedule over a fixed set of domains and
@@ -497,26 +498,26 @@ Where a study reports a single number, the caption states the unit of replicatio
 not fully factorial across questions: each question answers a separate claim, and the paper does
 not pool evidence across tiers.
 
-\begin{table*}[t]
-\centering
-{\small
-\begin{tabular}{llll}
+\begin{center}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lll}
 \toprule
-Question & Varied & Held fixed & Evidence \\
+Question & Varied & Held fixed \\
 \midrule
-Q1 & Source document & Gold standard & Extraction counts; fidelity \\
-Q2 & Synthesizer, learner & Train-fold summaries & 30 paired splits \\
-Q3 & Prompt, model, case type & Challenge gold & Five repetitions per case \\
-Q4 & Iterations, noise schedule & Domain, seed & 40 paired cells per budget \\
-Q5 & Pipeline stage & Source document & Per-stage cost and time \\
-Q6 & Corruption, threshold strategy & Specification, data & Controlled probes \\
-Q7 & Review decision & Claim set, seeds & 55 claims; 30 seeds \\
+Q1 & Source document & Gold standard \\
+Q2 & Synthesizer, learner & Train-fold summaries \\
+Q3 & Prompt, model, case type & Challenge gold \\
+Q4 & Iterations, noise schedule & Domain, seed \\
+Q5 & Pipeline stage & Source document \\
+Q6 & Corruption, threshold strategy & Specification, data \\
+Q7 & Review decision & Claim set, seeds \\
 \bottomrule
-\end{tabular}}
-\caption{Experimental design matrix. Each row states the manipulated factor, the controlled
-factor, and the artifact that supports the answer.}
+\end{tabular}
+\captionof{table}{Experimental design matrix. Each row states the manipulated and
+controlled factors for one question.}
 \label{tab:design}
-\end{table*}
+\end{center}
 
 \subsection*{A.3 Metric definitions and reading guide}
 
@@ -775,12 +776,12 @@ Artifact writing & --- & --- & --- & .08 \\
 \label{tab:e2e}
 \end{center}
 
-\begin{table*}[t]
-\centering
-{\small
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{1pt}
 \begin{tabular}{lllll}
 \toprule
-Strategy & TRTR & AgentDataset & Independent & SDV \\
+Strategy & TRTR & Agent & Indep. & SDV \\
 \midrule
 Uncalibrated ($0.5$) & .542/.586 & .381/.359 & .000/.000 & .112/.102 \\
 Platt ($0.5$) & .541/.587 & .379/.353 & .000/.000 & .113/.085 \\
@@ -789,10 +790,10 @@ Threshold on synth.\ val. & .624/.642 & .617/.610 & .387/.386 & .554/.557 \\
 \midrule
 Oracle threshold$^\ddagger$ & .628/.646 & .626/.621 & .436/.414 & .605/.601 \\
 \bottomrule
-\end{tabular}}
-\caption{Adult minority-F1 calibration strategies (Q6); cells are LR/HGB.}
+\end{tabular}
+\captionof{table}{Adult minority-F1 calibration strategies (Q6); cells are LR/HGB.}
 \label{tab:calibration}
-\end{table*}
+\end{center}
 
 \subsection*{A.9 Threats to validity and negative results}
 
@@ -820,27 +821,20 @@ next step in the conclusion.
 
 \subsection*{A.10 Failure taxonomy}
 
-The challenge set is organized around ten recurring ways a reported statistic can be misread. In
-\emph{negated findings}, a paper reports what did not change, and an extractor that ignores negation
-records the wrong direction. In \emph{multiple populations}, one paper reports the same variable for
-several cohorts or arms, and the extractor must keep them apart. In \emph{conflicting sections}, the
-abstract, results, and table disagree, and the extractor must choose and record a source. In
-\emph{repeated time points}, a variable appears at baseline and follow-up under the same name. In
-\emph{unit mismatches}, the same quantity is reported in different units across sources. In
-\emph{confidence intervals}, the extractor must not mistake a bound for a point estimate. In
-\emph{table footnotes}, a marker changes the meaning of a cell. In \emph{scientific notation}, a
-value must be parsed without losing scale. In \emph{irrelevant numbers}, the passage contains
-numbers that are not statistics of interest. In \emph{SD versus SE}, the extractor must distinguish
-a standard deviation from a standard error.
+The challenge set contains ten recurring categories: negated findings, multiple populations,
+conflicting sections, repeated time points, unit mismatches, confidence intervals, table footnotes,
+scientific notation, irrelevant numbers, and SD-versus-SE distinctions. Each changes the context
+needed to decide whether a number is the right number. Negation flips direction; cohorts and arms
+require scope; conflicting sections require a source choice; repeated time points require a time
+index; units and notation require parsing; footnotes change cell meaning; and SD versus SE changes
+the dispersion being reported.
 
-The by-category results show where the difficulty concentrates. Table footnotes and scientific
-notation are handled well by both language-model arms, because the correct value is locally
-explicit. The largest drops occur on negated findings, SD-versus-SE distinctions, repeated time
-points, and multiple populations, where the correct value depends on context that a single chunk
-may not contain. This pattern is consistent with the aggregate result: the models recover numbers
-more reliably than they recover the scope that makes a number the right number. The regex baseline
-is precise when it fires but fires rarely, which is why it is retained as a diagnostic rather than
-a candidate default.
+The by-category results show where difficulty concentrates. Table footnotes and scientific
+notation are handled well because the correct value is locally explicit. The largest drops occur
+on negated findings, SD-versus-SE distinctions, repeated time points, and multiple populations,
+where the correct value depends on context a single chunk may not contain. This matches the
+aggregate result: models recover numbers more reliably than the scope that makes them right. The
+regex baseline is precise but fires rarely.
 
 \subsection*{A.11 Reproduction checklist}
 

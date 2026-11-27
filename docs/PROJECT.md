@@ -787,7 +787,7 @@ Numbers quoted in the paper are transcribed from `results/`, which stays here.
   - Confirm the co-author list and affiliations and resolve the existing author-block TODO.
   - Proofread specifically for stale claims from the earlier single-seed narrative.
   - **Done when:** the built PDF matches committed results and contains no unresolved submission TODOs.
-  - **Status:** technical checks pass for the AAAI 2027 AI4Research submission: eleven generated table fragments match committed results; the main text (through the conclusion) ends on page 5, references run on pages 5--6, and the supplementary appendix runs on pages 6--9; the 9-page PDF has embedded Type 1 fonts; and the final log has no undefined references, citation warnings, or overfull boxes. This item remains open only for the final proofread.
+  - **Status:** technical checks pass for the AAAI 2027 AI4Research submission: eleven generated table fragments match committed results; the main text (through the conclusion) ends on page 5, references and the supplementary appendix begin on page 6, and the appendix runs through page 9; the 9-page PDF has embedded Type 1 fonts; and the final log has no undefined references, citation warnings, or overfull boxes. This item remains open only for the final proofread.
 
 ### 9.11 Recommended execution order
 

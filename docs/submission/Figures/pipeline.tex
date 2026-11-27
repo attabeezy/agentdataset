@@ -96,9 +96,11 @@
 % Outputs
 \draw[arr] ([xshift=3pt]synth.south) -- ([xshift=3pt]artifacts.north);
 
-% Audit (dashed, teal)
-\draw[audit] (spec.south west) -- (audit.north east);
-\draw[audit] (reconcile.south west) -- (audit.north);
+% Audit (dashed, teal). Route through the empty lane between Validation and Synthesis,
+% then below the output row, so the links do not cross the synthesis boxes.
+\draw[audit] (spec.south west) -- ++(-0.3,0) -- ++(0,-5.1) -| ([xshift=3pt]audit.south);
+\draw[audit] (reconcile.south east) -- ++(0.15,0) -- ++(0,-5.1) -| ([xshift=-3pt]audit.south);
+\coordinate (auditlane) at (7.6,-10.25);
 
 % ---------- Grouping ----------
 \begin{scope}[on background layer]
@@ -107,7 +109,7 @@
   \node[draw=amber!45, dotted, rounded corners, inner sep=6pt,
         fit=(claims)(human)(review)(spec)(reconcile)] {};
   \node[draw=teal!45, dotted, rounded corners, inner sep=6pt,
-        fit=(synth)(validate)(loop)(artifacts)(audit)] {};
+        fit=(synth)(validate)(loop)(artifacts)(audit)(auditlane)] {};
 \end{scope}
 
 \node[note] at (5.9,1.15) {\textbf{Evidence acquisition}};
