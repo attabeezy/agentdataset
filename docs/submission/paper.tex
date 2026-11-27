@@ -9,8 +9,10 @@
 \frenchspacing
 \usepackage{algorithm}
 \usepackage{algorithmic}
+\algsetup{linenosize=\small}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\hyphenation{Table}
 
 \pdfinfo{
 /TemplateVersion (2027.1)
@@ -191,19 +193,22 @@ runs while trust and external utility tests carry the claims about source fideli
 \section{Evaluation}
 \label{sec:questions}
 
-The evaluation separates two evidence tiers. Q1--Q6 are frozen measurements of the
-extraction--synthesis core; Q7 is a separate study of the review and reconciliation stages. The
-two tiers are reported separately because mixing them would imply that the frozen benchmarks
-measured stages they bypass. All live calls were routed through OpenRouter via \texttt{litellm};
-the extraction model is \texttt{openrouter/openai/gpt-4o} and the agent-loop model is
-\texttt{openrouter/auto}. Seeds control data splits and synthesis, and reported values are means
-over seeds unless noted.
+The evaluation uses two evidence tiers. Q1--Q6 are frozen measurements of the extraction--synthesis
+core; Q7 is a separate study of the review and reconciliation stages. The tiers are reported
+separately because mixing them would imply that the frozen benchmarks measured stages they bypass.
+All live calls were routed through OpenRouter via \texttt{litellm}; the extraction model was
+GPT-4o and the loop model used OpenRouter auto-routing. Seeds control data splits and synthesis,
+and values are means over seeds unless noted.
 
-Table~\ref{tab:design} in Appendix~A maps each question to what is varied and what is held fixed. Metrics fall
-into four groups: extraction quality (precision, recall, F1), downstream utility
-(minority-F1, ROC-AUC, R$^2$), sampler diagnostics (fidelity, correlation score, KS, bias), and
-practical cost (USD, latency, token counts). Keeping these groups separate is essential: a high
-sampler diagnostic does not imply correct source statistics or useful downstream predictions.
+Tables~\ref{tab:utility} and~\ref{tab:review_gate} carry the headline utility and review-gate
+results. Appendix Tables~\ref{tab:design}, \ref{tab:realpapers}, \ref{tab:extraction},
+\ref{tab:provider}, \ref{tab:noise}, \ref{tab:pivot}, \ref{tab:validity},
+\ref{tab:correlation}, \ref{tab:e2e}, and~\ref{tab:calibration} supply the design, protocols, and
+diagnostics in that order. Metrics fall into four groups: extraction quality (precision, recall,
+F1), downstream utility (minority-F1, ROC-AUC, R$^2$), sampler diagnostics (fidelity, correlation
+score, KS, bias), and practical cost (USD, latency, token counts). Keeping these groups separate
+is essential: a high sampler diagnostic does not imply correct source statistics or useful
+downstream predictions.
 
 
 
@@ -318,13 +323,12 @@ extracting a number is easier than assigning it to the right variable. Provider 
 
 Most of the gain attributed to iteration count is a noise-level effect. Budget zero uses the
 standalone default noise of 0.1 and scores 59.82, while the loop starts at 0.02. A noise-matched
-one-shot control at 0.02 scores 95.82 over the same 40 (text, seed) cells
-(\texttt{results/one\_shot\_noise\_matched.csv}), identical to the one-iteration arm in
-Table~\ref{tab:noise}; three iterations add 4.02 fidelity points (paired $t$ $p=0.0034$). In a
+one-shot control at 0.02 scores 95.82 over the same 40 cells, identical to the one-iteration arm
+in Table~\ref{tab:noise}; three iterations add 4.02 fidelity points (paired $t$ $p=0.0034$). In a
 wider schedule sweep, fixed noise 0.01 beats the shipped schedule at the same budget (99.88 vs
-88.50), and the reset branch is inert at the shipped settings (Table~\ref{tab:pivot}). The
-defaults are retained for reproducibility; iteration count is a weak substitute for a well-chosen
-starting noise.
+88.50), and the reset branch is inert at the shipped settings (Table~\ref{tab:pivot}). The defaults
+are retained for reproducibility; iteration count is a weak substitute for a well-chosen starting
+noise.
 
 \subsection{Q5: Cost and latency}
 \label{sec:q5}
@@ -642,7 +646,8 @@ cells with a fresh synthesizer per cell. Budget zero uses the standalone default
 while the loop starts at 0.02. That difference, not iteration itself, explains most of the apparent
 gain: a noise-matched one-shot control at 0.02 scores 95.82 over the same 40 cells, identical to
 the one-iteration arm. Three iterations add 4.02 fidelity points over one iteration (paired $t$
-$p=0.0034$), and further iterations are flat. Table~\ref{tab:noise} reports the budget sweep.
+$p=0.0034$), and further iterations are flat. Table~\ref{tab:noise} reports the budget sweep;
+the noise-matched control is committed at \texttt{results/one\_shot\_noise\_matched.csv}.
 
 Table~\ref{tab:pivot} compares the shipped noise-pivot schedule with fixed-noise and random-search
 controls at a five-iteration budget. Fixed noise 0.01 is the strongest schedule, and the reset
@@ -661,9 +666,8 @@ Mean fidelity & 59.82 & 95.82 & 99.33 & 99.84 & 99.84 & 99.84 \\
 Std & 0.09 & 8.14 & 3.16 & 0.08 & 0.08 & 0.08 \\
 \bottomrule
 \end{tabular}}
-\captionof{table}{Fidelity by agent-loop budget (Q4), 40 paired cells per column. The noise-matched
-one-shot control at 0.02 is reported in the text from
-\texttt{results/one\_shot\_noise\_matched.csv}.}
+\captionof{table}{Fidelity by agent-loop budget (Q4); 40 paired cells per column. The noise-matched
+one-shot control is reported in the text.}
 \label{tab:noise}
 \end{center}
 
@@ -835,6 +839,11 @@ on negated findings, SD-versus-SE distinctions, repeated time points, and multip
 where the correct value depends on context a single chunk may not contain. This matches the
 aggregate result: models recover numbers more reliably than the scope that makes them right. The
 regex baseline is precise but fires rarely.
+
+These categories matter because they change the scope of a claim, not just its surface form. The Q3
+table therefore reports per-category precision and recall rather than a single aggregate, and the
+extraction stage keeps a source locator with every accepted statistic so a reviewer can inspect the
+context that supported it.
 
 \subsection*{A.11 Reproduction checklist}
 

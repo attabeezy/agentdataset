@@ -90,7 +90,7 @@
 \draw[arr] (validate.west) -- node[above, note] {next action} (loop.east);
 
 % Refinement loop (orthogonal, no crossings)
-\draw[refine] (loop.south) -- ++(0,-0.5) -| ([xshift=-3pt]synth.south)
+\draw[refine] (loop.south) -- ++(0,-0.5) -| ([xshift=-3pt,yshift=2pt]synth.south)
   node[below, note, pos=0.25, yshift=-1pt] {refine: noise + next action};
 
 % Outputs
