@@ -279,7 +279,9 @@ questions are:
   verified and unsupported claims, and its effect on synthesis and reconciliation is measured.
 \end{description}
 
-Tables~\ref{tab:utility} and~\ref{tab:review_gate} carry the headline results. Appendix
+Tables~\ref{tab:utility} and~\ref{tab:review_gate} carry the headline results, and
+Figures~\ref{fig:categories}, \ref{fig:budget}, and~\ref{fig:corruption} show the extraction,
+optimization, and diagnostic findings. Appendix
 Tables~\ref{tab:design}, \ref{tab:realpapers}, \ref{tab:extraction}, \ref{tab:provider},
 \ref{tab:noise}, \ref{tab:pivot}, \ref{tab:validity}, \ref{tab:correlation}, \ref{tab:e2e},
 and~\ref{tab:calibration} supply the design, protocols, and supporting diagnostics.
@@ -373,7 +375,20 @@ prompt reaches F1 .710 against .778 for the schema-matched natural-language prom
 hallucination rate rises from .098 to .154. A regex baseline reaches F1 .156; it almost never fires,
 so it is kept only as a reference point. The more revealing number is variable-name accuracy, which
 stays between 0.44 and 0.56: models read numbers more reliably than they decide which variable a
-number belongs to. Provider cost and latency are small but not negligible (Table~\ref{tab:provider}).
+number belongs to. Figure~\ref{fig:categories} shows where the errors concentrate: locally explicit
+values such as table footnotes and scientific notation are read well, while negated findings, SD
+versus SE, and multiple populations stay near F1 .5--.7 under either prompt, because the right
+value depends on context a single chunk may not contain. Provider cost and latency are small but
+not negligible (Table~\ref{tab:provider}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Figures/extraction_categories}
+\caption{Extraction F1 by challenge category (Q3), five repetitions per case and arm. Categories
+are ordered by the natural prompt's F1. The regex baseline is omitted because it scores zero in
+seven of the ten categories.}
+\label{fig:categories}
+\end{figure}
 
 \subsection{Q4: Optimization budget}
 \label{sec:q4}
@@ -381,11 +396,20 @@ number belongs to. Provider cost and latency are small but not negligible (Table
 Most of the apparent benefit of iteration is really a benefit of starting with less noise. Budget
 zero uses the standalone default noise of 0.1 and scores 59.82, whereas the loop starts at 0.02. A
 one-shot control run at 0.02 scores 95.82 over the same 40 cells, identical to the one-iteration arm
-in Table~\ref{tab:noise}. Three iterations then add a further 4.02 fidelity points (paired $t$
+(Figure~\ref{fig:budget}; Table~\ref{tab:noise}). Three iterations then add a further 4.02 fidelity points (paired $t$
 $p=0.0034$). In a wider schedule sweep, simply fixing the noise at 0.01 beats the shipped schedule
 at the same budget (99.88 vs 88.50), and the reset branch has no effect at the shipped settings
 (Table~\ref{tab:pivot}). We keep the defaults for reproducibility, but the lesson is that a
 well-chosen starting noise matters more than the number of iterations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Figures/iteration_budget}
+\caption{Fidelity by agent-loop budget (Q4), mean over 40 paired cells with 95\% confidence
+intervals. Budget zero uses the standalone noise of 0.1; the dashed line is a one-shot copula at
+the loop's starting noise of 0.02, which matches one iteration exactly.}
+\label{fig:budget}
+\end{figure}
 
 \subsection{Q5: Cost and latency}
 \label{sec:q5}
@@ -403,8 +427,18 @@ full pipeline.
 The internal fidelity score certifies that the sampler is consistent, not that the source statistics
 are correct. When we deliberately corrupted the declared parameters before synthesis, reported
 fidelity, correlation, and KS did not change at any corruption level, while the KS distance to the
-real data rose from 0.13 to 0.97 (Table~\ref{tab:validity}). A table built from swapped statistics
-thus looks exactly as good internally as one built from the true values.
+real data rose from 0.13 to 0.97 (Figure~\ref{fig:corruption}; Table~\ref{tab:validity}). A table
+built from swapped statistics thus looks exactly as good internally as one built from the true
+values.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Figures/corruption_probe}
+\caption{Parameter-corruption probe (Q6). Shifting declared means or scaling declared SDs leaves
+the internal fidelity score unchanged (left) while the KS distance to the real data grows (right).
+Swapping statistics between variables, not shown, raises KS to 0.97.}
+\label{fig:corruption}
+\end{figure}
 
 The correlation diagnostics, by contrast, do expose real synthesis failures. On real inputs, the
 dominant way declared dependence was lost was a variable name that failed to resolve, not an invalid
@@ -912,7 +946,7 @@ require scope; conflicting sections require a source choice; repeated time point
 index; units and notation require parsing; footnotes change cell meaning; and SD versus SE changes
 the dispersion being reported.
 
-The by-category results show where difficulty concentrates. Table footnotes and scientific
+The by-category results (Figure~\ref{fig:categories}) show where difficulty concentrates. Table footnotes and scientific
 notation are handled well because the correct value is locally explicit. The largest drops occur
 on negated findings, SD-versus-SE distinctions, repeated time points, and multiple populations,
 where the correct value depends on context a single chunk may not contain. This matches the
@@ -920,7 +954,7 @@ aggregate result: models recover numbers more reliably than the scope that makes
 regex baseline is precise but fires rarely.
 
 These categories matter because they change the scope of a claim, not just its surface form. The Q3
-table therefore reports per-category precision and recall rather than a single aggregate, and the
+results are therefore reported per category (Figure~\ref{fig:categories}) as well as in aggregate, and the
 extraction stage keeps a source locator with every accepted statistic so a reviewer can inspect the
 context that supported it.
 
@@ -930,6 +964,8 @@ context that supported it.
 \item Environment: Python with \texttt{uv}; dependencies pinned in \texttt{pyproject.toml}.
 \item Tables: the \texttt{-{}-check} mode of \texttt{paper\_artifacts.py} verifies every fragment
   against the committed results.
+\item Figures: \texttt{analysis/paper\_figures.py} redraws Figures~\ref{fig:categories},
+  \ref{fig:budget}, and~\ref{fig:corruption} from the same result files.
 \item Guards: the paper-artifact and canonical-extraction tests verify the paper contracts and the
   .708 result.
 \item Live studies: run manifests under \texttt{results/} record the command, git commit, model,

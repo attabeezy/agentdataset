@@ -5,6 +5,9 @@
 *.out
 *.pdf
 !Figures/pipeline.pdf
+!Figures/extraction_categories.pdf
+!Figures/iteration_budget.pdf
+!Figures/corruption_probe.pdf
 *.synctex.gz
 build*.txt
 bibtex.txt
