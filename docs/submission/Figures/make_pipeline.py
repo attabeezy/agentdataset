@@ -80,10 +80,10 @@ def text(x, y, w, h, html, size=15, color=INK, align="left"):
 
 def edge(src=None, tgt=None, points=(), color=INK, dashed=False, width=1.8, label="",
          exit=None, entry=None, sp=None, tp=None, both=False, label_pos=None, label_bg="#FFFFFF",
-         label_off=None):
+         label_off=None, end_size=7):
     style = (
         "edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;html=1;endArrow=block;endFill=1;"
-        f"endSize=7;strokeColor={color};strokeWidth={width};fontFamily={FONT};fontSize=14;"
+        f"endSize={end_size};strokeColor={color};strokeWidth={width};fontFamily={FONT};fontSize=14;"
         f"fontColor={color};labelBackgroundColor={label_bg};"
         + ("dashed=1;dashPattern=5 4;" if dashed else "")
         + ("startArrow=block;startFill=1;startSize=7;" if both else "")
@@ -124,16 +124,18 @@ COLS = [M + i * (W + GAP) for i in range(4)]
 LANE_W = COLS[-1] + W + M
 H = 82
 TOP = 34          # lane header height
-LANE_GAP = 24
+LANE_GAP = 22
+DROP_X = 18       # handoff arrows enter the first box this far from its left edge
+TITLE_X = M + DROP_X + 10  # lane titles start right of the handoff arrow
 BODY, TITLE = 14, 15
 
 
 def lane(y, h, num, title, pal, artifacts):
     rect(0, y, LANE_W, h, "#F7F8FA", "#D3D8DF")
-    text(M, y + 1, 330, 26,
+    text(TITLE_X, y + 1, 300, 26,
          f"<b><span style='color:{pal[0]}'>{num}</span>&nbsp;&nbsp;{title}</b>", size=16, color=pal[2])
     files = " &#183; ".join(escape(a) for a in artifacts)
-    width = int(len(" . ".join(artifacts)) * 8.6) + 8
+    width = int(len(" . ".join(artifacts)) * 8.4) + 4
     x = LANE_W - M - width
     note(x - 22, y + 5)
     text(x, y + 1, width, 26, f"<font face='Courier New'>{files}</font>", size=BODY, color="#14524E", align="right")
@@ -184,14 +186,15 @@ edge(recon, merge, exit=(0.5, 0), entry=(0.5, 1), color=GRAY[0], dashed=True, la
 cx0 = COLS[0] + W / 2
 cx3 = COLS[3] + W / 2
 gap12 = L1 + LH1 + LANE_GAP / 2
-LEFT = M / 2 - 2
-edge(extr, claims, exit=(0.5, 1), entry=(0, 0.5),
-     points=[(cx3, gap12), (LEFT, gap12), (LEFT, y2 + H / 2)], label="claims")
+# stage handoff: straight down from the last box, across the gap, down into the next stage
+dx = COLS[0] + DROP_X
+edge(extr, claims, exit=(0.5, 1), entry=(DROP_X / W, 0), width=2.2, end_size=9,
+     points=[(cx3, gap12), (dx, gap12)], label="claims", label_bg="#FFFFFF")
 
 # lane 3 ---------------------------------------------------------------------
 L3 = L2 + LH2 + LANE_GAP
 y3 = L3 + TOP
-LH3 = TOP + H + 34
+LH3 = TOP + H + 44
 lane(L3, LH3, "3", "Synthesis and validation", PURPLE, ["data.csv", "DATACARD.md", "run_manifest.json"])
 synth = b(0, y3, "Copula synthesis", "parametric marginals;<br>Gaussian rank<br>transform", PURPLE)
 valid = b(1, y3, "Validation", "sampler: KS, corr.,<br>bias; trust:<br>grounding", PURPLE)
@@ -200,14 +203,14 @@ best = b(3, y3, "Best table + report", "highest-scoring<br>table and report", PU
 edge(synth, valid, exit=(1, 0.5), entry=(0, 0.5))
 edge(valid, crit, exit=(1, 0.5), entry=(0, 0.5))
 edge(crit, best, exit=(1, 0.5), entry=(0, 0.5))
-loop_y = y3 + H + 17
-edge(crit, synth, exit=(0.5, 1), entry=(0.5, 1), color=AMBER[0], width=2.0,
+loop_y = y3 + H + 26
+edge(crit, synth, exit=(0.5, 1), entry=(0.5, 1), color=AMBER[0], width=2.2, end_size=9,
      points=[(COLS[2] + W / 2, loop_y), (cx0, loop_y)],
      label="refine: new noise level &#951;", label_bg="#F7F8FA")
 
 gap23 = L2 + LH2 + LANE_GAP / 2
-edge(spec, synth, exit=(0.5, 1), entry=(0, 0.5),
-     points=[(cx3, gap23), (LEFT, gap23), (LEFT, y3 + H / 2)], label="specification S")
+edge(spec, synth, exit=(0.5, 1), entry=(DROP_X / W, 0), width=2.2, end_size=9,
+     points=[(cx3, gap23), (dx, gap23)], label="specification S", label_bg="#FFFFFF")
 
 # legend (two rows) -----------------------------------------------------------
 LY = L3 + LH3 + 16
