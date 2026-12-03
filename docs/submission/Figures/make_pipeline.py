@@ -1,7 +1,10 @@
 """Generate Figures/pipeline.drawio (the system diagram).
 
 Export with draw.io:
-    draw.io.exe -x -f pdf --crop -o pipeline.pdf pipeline.drawio
+    draw.io.exe -x -f pdf --crop -o raw.pdf pipeline.drawio
+
+then outline the text (AAAI forbids CID/Identity-H fonts):
+    mgs -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -dNoOutputFonts -sOutputFile=pipeline.pdf raw.pdf
 """
 
 from __future__ import annotations
@@ -45,16 +48,16 @@ def box(x, y, w, h, title, body, pal, dashed=False, llm=False, size=15):
         f'vertex="1" parent="1"><mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>'
     )
     if llm:
-        badge(x + w - 40, y - 10)
+        badge(x + w - 44, y - 11)
     return cid
 
 
 def badge(x, y):
     cells.append(
         f'<mxCell id="{_id()}" value="LLM" style="rounded=1;arcSize=40;html=1;fillColor={INK};'
-        f'strokeColor=#FFFFFF;strokeWidth=1.5;fontColor=#FFFFFF;fontStyle=1;fontSize=11;'
+        f'strokeColor=#FFFFFF;strokeWidth=1.5;fontColor=#FFFFFF;fontStyle=1;fontSize=14;'
         f'fontFamily={FONT};" vertex="1" parent="1">'
-        f'<mxGeometry x="{x}" y="{y}" width="34" height="19" as="geometry"/></mxCell>'
+        f'<mxGeometry x="{x}" y="{y}" width="40" height="20" as="geometry"/></mxCell>'
     )
 
 
@@ -76,7 +79,8 @@ def text(x, y, w, h, html, size=15, color=INK, align="left"):
 
 
 def edge(src=None, tgt=None, points=(), color=INK, dashed=False, width=1.8, label="",
-         exit=None, entry=None, sp=None, tp=None, both=False, label_pos=None, label_bg="#FFFFFF"):
+         exit=None, entry=None, sp=None, tp=None, both=False, label_pos=None, label_bg="#FFFFFF",
+         label_off=None):
     style = (
         "edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;html=1;endArrow=block;endFill=1;"
         f"endSize=7;strokeColor={color};strokeWidth={width};fontFamily={FONT};fontSize=14;"
@@ -103,6 +107,8 @@ def edge(src=None, tgt=None, points=(), color=INK, dashed=False, width=1.8, labe
         geo += f'<mxPoint x="{tp[0]}" y="{tp[1]}" as="targetPoint"/>'
     if pts:
         geo += f'<Array as="points">{pts}</Array>'
+    if label_off:
+        geo += f'<mxPoint x="{label_off[0]}" y="{label_off[1]}" as="offset"/>'
     geo += "</mxGeometry>"
     cells.append(
         f'<mxCell id="{_id()}" value="{escape(label, {chr(34): "&quot;"})}" style="{style}" '
@@ -111,121 +117,128 @@ def edge(src=None, tgt=None, points=(), color=INK, dashed=False, width=1.8, labe
 
 
 # ---------------------------------------------------------------- layout grid
-W, GAP = 200, 36
-COLS = [20 + i * (W + GAP) for i in range(4)]
-LANE_W = COLS[-1] + W + 20
-H = 92
+# The figure is set at 	extwidth (about 502pt). Keeping the drawing about 764px
+# wide makes 14px text land at >= 9pt in the paper, as AAAI requires.
+W, GAP, M = 156, 32, 22
+COLS = [M + i * (W + GAP) for i in range(4)]
+LANE_W = COLS[-1] + W + M
+H = 82
+TOP = 34          # lane header height
+LANE_GAP = 24
+BODY, TITLE = 14, 15
 
 
-def lane(y, h, num, title, pal):
+def lane(y, h, num, title, pal, artifacts):
     rect(0, y, LANE_W, h, "#F7F8FA", "#D3D8DF")
-    text(LANE_W - 414, y + 5, 400, 26,
-         f"<b><span style='color:{pal[0]}'>{num}</span>&nbsp;&nbsp;{title}</b>", size=16, color=pal[2], align="right")
+    text(M, y + 1, 330, 26,
+         f"<b><span style='color:{pal[0]}'>{num}</span>&nbsp;&nbsp;{title}</b>", size=16, color=pal[2])
+    files = " &#183; ".join(escape(a) for a in artifacts)
+    width = int(len(" . ".join(artifacts)) * 8.6) + 8
+    x = LANE_W - M - width
+    note(x - 22, y + 5)
+    text(x, y + 1, width, 26, f"<font face='Courier New'>{files}</font>", size=BODY, color="#14524E", align="right")
+
+
+def note(x, y):
+    cells.append(
+        f'<mxCell id="{_id()}" value="" style="shape=note;size=6;html=1;fillColor=#F2F8F7;'
+        f'strokeColor={TEAL};strokeWidth=1.4;" vertex="1" parent="1">'
+        f'<mxGeometry x="{x}" y="{y}" width="14" height="18" as="geometry"/></mxCell>'
+    )
+
+
+def b(col, y, title, body, pal, h=H, **kw):
+    return box(COLS[col], y, W, h, title, body, pal, size=BODY, **kw)
 
 
 # lane 1 ---------------------------------------------------------------------
-L1 = 0
-lane(L1, 156, "1", "Evidence acquisition", BLUE)
-y1 = L1 + 44
-query = box(COLS[0], y1, W, H, "Research query", "topic + target scope", BLUE)
-disc = box(COLS[1], y1, W, H, "Discovery", "query expansion, search,<br>dedup, rank sources", BLUE, llm=True)
-parse = box(COLS[2], y1, W, H, "Fetch + parse", "HTML / PDF to text;<br>8000-char chunks", BLUE)
-extr = box(COLS[3], y1, W, H, "Claim extraction", "value + evidence passage<br>+ source + claim type", BLUE, llm=True)
-for a, b in [(query, disc), (disc, parse), (parse, extr)]:
-    edge(a, b, exit=(1, 0.5), entry=(0, 0.5))
+L1, LH1 = 0, TOP + H + 10
+lane(L1, LH1, "1", "Evidence acquisition", BLUE, ["sources", "parsed text", "claims.json"])
+y1 = L1 + TOP
+query = b(0, y1, "Research query", "topic +<br>target scope", BLUE)
+disc = b(1, y1, "Discovery", "query expansion,<br>search, dedup,<br>rank sources", BLUE, llm=True)
+parse = b(2, y1, "Fetch + parse", "HTML / PDF to text;<br>8000-char chunks", BLUE)
+extr = b(3, y1, "Claim extraction", "value, evidence<br>passage, source,<br>claim type", BLUE, llm=True)
+for a, c in [(query, disc), (disc, parse), (parse, extr)]:
+    edge(a, c, exit=(1, 0.5), entry=(0, 0.5))
 
 # lane 2 ---------------------------------------------------------------------
-L2 = 196
-lane(L2, 252, "2", "Review and specification", GREEN)
-y2 = L2 + 44
-claims = box(COLS[0], y2, W, H, "Claim pool", "reported / derived / inferred;<br>unsupported kept", GREEN)
-review = box(COLS[1], y2, W, H, "Agent review", "accept / reject / defer vs.<br>population, arm, time", GREEN, llm=True)
-merge = box(COLS[2], y2, W, H, "Cross-source merge", "accepted claims; default:<br>average same-named", GREEN)
-spec = box(COLS[3], y2, W, H, "Reviewed specification", "marginals +<br>pairwise correlations", GREEN)
-y2b = y2 + H + 28
-human = box(COLS[1], y2b, W, 76, "Human override", "<font face='Courier New'>review</font> command<br>changes any decision", AMBER)
-recon = box(COLS[2], y2b, W, 76, "Reconciliation (opt-in)", "match name, unit, context;<br>keep studies apart", GREEN, dashed=True)
+L2 = L1 + LH1 + LANE_GAP
+y2 = L2 + TOP
+y2b = y2 + H + 24
+HB = 82
+LH2 = TOP + H + 24 + HB + 10
+lane(L2, LH2, "2", "Review and specification", GREEN, ["review decisions", "merge decisions", "parameters.json"])
+claims = b(0, y2, "Claim pool", "reported / derived /<br>inferred; unsupported<br>claims kept", GREEN)
+review = b(1, y2, "Agent review", "accept / reject / defer<br>by population, arm,<br>time point", GREEN, llm=True)
+merge = b(2, y2, "Cross-source merge", "accepted claims;<br>default: average<br>same-named", GREEN)
+spec = b(3, y2, "Reviewed specification", "marginals + pairwise<br>correlations", GREEN)
+human = b(1, y2b, "Human override", "<font face='Courier New'>review</font> command<br>changes any decision", AMBER, h=HB)
+recon = b(2, y2b, "Reconciliation", "opt-in: match name,<br>unit, context; keep<br>studies apart", GREEN, h=HB, dashed=True)
 edge(claims, review, exit=(1, 0.5), entry=(0, 0.5))
 edge(review, merge, exit=(1, 0.5), entry=(0, 0.5))
 edge(merge, spec, exit=(1, 0.5), entry=(0, 0.5))
-edge(human, review, exit=(0.5, 0), entry=(0.5, 1), color=AMBER[0], both=True, label="override", label_bg="#F7F8FA")
-edge(recon, merge, exit=(0.5, 0), entry=(0.5, 1), color=GRAY[0], dashed=True, label="replaces averaging", label_bg="#F7F8FA")
+edge(human, review, exit=(0.5, 0), entry=(0.5, 1), color=AMBER[0], both=True, label="override", label_bg="#F7F8FA", label_off=(-40, 0))
+edge(recon, merge, exit=(0.5, 0), entry=(0.5, 1), color=GRAY[0], dashed=True, label="replaces averaging", label_bg="#F7F8FA", label_off=(76, 0))
 
-# lane 1 -> lane 2 (Z return through the gap)
-gap12 = (L1 + 156 + L2) / 2
 cx0 = COLS[0] + W / 2
-edge(extr, claims, exit=(0.5, 1), entry=(0.5, 0),
-     points=[(COLS[3] + W / 2, gap12), (cx0, gap12)], label="claims", label_bg="#FFFFFF")
+cx3 = COLS[3] + W / 2
+gap12 = L1 + LH1 + LANE_GAP / 2
+LEFT = M / 2 - 2
+edge(extr, claims, exit=(0.5, 1), entry=(0, 0.5),
+     points=[(cx3, gap12), (LEFT, gap12), (LEFT, y2 + H / 2)], label="claims")
 
 # lane 3 ---------------------------------------------------------------------
-L3 = L2 + 252 + 40
-lane(L3, 178, "3", "Synthesis and validation", PURPLE)
-y3 = L3 + 44
-synth = box(COLS[0], y3, W, H, "Copula synthesis", "parametric marginals;<br>Gaussian rank transform", PURPLE)
-valid = box(COLS[1], y3, W, H, "Validation", "sampler: KS, corr., bias<br>trust: grounding", PURPLE)
-crit = box(COLS[2], y3, W, H, "Critique", "continue, adjust<br>noise &#951;, or stop", PURPLE, llm=True)
-best = box(COLS[3], y3, W, H, "Best table + report", "highest-scoring table<br>and its report", PURPLE)
+L3 = L2 + LH2 + LANE_GAP
+y3 = L3 + TOP
+LH3 = TOP + H + 34
+lane(L3, LH3, "3", "Synthesis and validation", PURPLE, ["data.csv", "DATACARD.md", "run_manifest.json"])
+synth = b(0, y3, "Copula synthesis", "parametric marginals;<br>Gaussian rank<br>transform", PURPLE)
+valid = b(1, y3, "Validation", "sampler: KS, corr.,<br>bias; trust:<br>grounding", PURPLE)
+crit = b(2, y3, "Critique", "continue, adjust<br>noise &#951;, or stop", PURPLE, llm=True)
+best = b(3, y3, "Best table + report", "highest-scoring<br>table and report", PURPLE)
 edge(synth, valid, exit=(1, 0.5), entry=(0, 0.5))
 edge(valid, crit, exit=(1, 0.5), entry=(0, 0.5))
 edge(crit, best, exit=(1, 0.5), entry=(0, 0.5))
-loop_y = y3 + H + 24
+loop_y = y3 + H + 17
 edge(crit, synth, exit=(0.5, 1), entry=(0.5, 1), color=AMBER[0], width=2.0,
      points=[(COLS[2] + W / 2, loop_y), (cx0, loop_y)],
      label="refine: new noise level &#951;", label_bg="#F7F8FA")
 
-# lane 2 -> lane 3
-gap23 = (L2 + 252 + L3) / 2
-edge(spec, synth, exit=(0.5, 1), entry=(0.5, 0),
-     points=[(COLS[3] + W / 2, gap23), (cx0, gap23)], label="specification S", label_bg="#FFFFFF")
+gap23 = L2 + LH2 + LANE_GAP / 2
+edge(spec, synth, exit=(0.5, 1), entry=(0, 0.5),
+     points=[(cx3, gap23), (LEFT, gap23), (LEFT, y3 + H / 2)], label="specification S")
 
-# session directory ----------------------------------------------------------
-SX, SW = LANE_W + 34, 178
-SH = L3 + 178
-rect(SX, 0, SW, SH, "#FFFFFF", GRAY[0], arc=4, dashed=False)
-text(SX, 8, SW, 28, "<b>Session directory</b>", size=16, color=GRAY[2], align="center")
-
-
-def file_card(y, lines, src):
-    cid = _id()
-    html = "<br>".join(f"<font face='Courier New'>{escape(l)}</font>" for l in lines)
-    cells.append(
-        f'<mxCell id="{cid}" value="{escape(html, {chr(34): "&quot;"})}" style="shape=note;size=12;'
-        f"whiteSpace=wrap;html=1;fillColor=#F2F8F7;strokeColor={TEAL};strokeWidth=1.4;fontSize=14;"
-        f'fontColor=#14524E;fontFamily={FONT};align=left;spacingLeft=10;" vertex="1" parent="1">'
-        f'<mxGeometry x="{SX + 12}" y="{y}" width="{SW - 24}" height="{H}" as="geometry"/></mxCell>'
-    )
-    edge(src, cid, exit=(1, 0.5), entry=(0, 0.5), color=TEAL, dashed=True, width=1.6)
-
-
-file_card(y1, ["sources", "parsed text", "claims.json"], extr)
-file_card(y2, ["review decisions", "merge decisions", "parameters.json"], spec)
-file_card(y3, ["data.csv", "DATACARD.md", "run_manifest.json"], best)
-
-# legend ---------------------------------------------------------------------
-LY = SH + 26
-lx = 20
+# legend (two rows) -----------------------------------------------------------
+LY = L3 + LH3 + 16
+lx = M
 
 
 def legend_edge(color, dashed, label, width=1.8):
     global lx
-    edge(sp=(lx, LY), tp=(lx + 44, LY), color=color, dashed=dashed, width=width)
-    text(lx + 52, LY - 12, 170, 24, label, size=14)
-    lx += 52 + len(label) * 7.4 + 30
+    edge(sp=(lx, LY), tp=(lx + 40, LY), color=color, dashed=dashed, width=width)
+    text(lx + 48, LY - 12, len(label) * 8 + 10, 24, label, size=BODY)
+    lx += 48 + len(label) * 7.6 + 34
 
 
 legend_edge(INK, False, "data flow")
 legend_edge(AMBER[0], False, "refinement loop", width=2.0)
-legend_edge(TEAL, True, "artifact written")
 legend_edge(GRAY[0], True, "opt-in path")
+
+LY += 23
+lx = M
 badge(lx, LY - 10)
-text(lx + 42, LY - 12, 160, 24, "calls a language model", size=14)
-lx += 42 + 170
+text(lx + 48, LY - 12, 180, 24, "calls a language model", size=BODY)
+lx += 48 + 180 + 20
 cells.append(
     f'<mxCell id="{_id()}" value="" style="rounded=1;arcSize=20;html=1;fillColor={AMBER[1]};'
     f'strokeColor={AMBER[0]};strokeWidth=1.6;" vertex="1" parent="1">'
     f'<mxGeometry x="{lx}" y="{LY - 9}" width="30" height="18" as="geometry"/></mxCell>'
 )
-text(lx + 38, LY - 12, 160, 24, "human in the loop", size=14)
+text(lx + 38, LY - 12, 150, 24, "human in the loop", size=BODY)
+lx += 38 + 150 + 20
+note(lx + 8, LY - 9)
+text(lx + 30, LY - 12, 290, 24, "artifacts written to the session directory", size=BODY)
 
 xml = (
     '<mxfile host="drawio"><diagram id="pipeline" name="pipeline">'
