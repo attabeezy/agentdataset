@@ -28,137 +28,188 @@
 \maketitle
 
 \begin{abstract}
-Reconstructing a tabular dataset from published statistics is useful when record-level data
-cannot be shared, but existing synthesizers fit individual rows. The harder problem is deciding
-which reported numbers are trustworthy and verifying a table without ground truth. We argue that
-each statistic should be represented as an evidence-bearing claim, kept reviewable by an agent or
-human, and evaluated separately from the sampler that consumes it. AgentDataset implements this
-idea as a CLI pipeline: it discovers documents, extracts marginals and pairwise correlations with
-a language model, reviews claims, reconciles incompatible sources, synthesizes through a Gaussian
-copula, and validates with diagnostics that distinguish sampler consistency from source fidelity.
-A caller-schema-guided evaluation on three papers reaches .708 micro-F1 on prespecified
-statistics; a 30-seed study on four datasets shows preserved ranking signal but lost
-minority-class and nonlinear utility. A corruption probe shows internal fidelity is blind to upstream parameter
-error, and a dedicated review study finds the gate rejects all unsupported claims yet accepts
-only 3 of 20 verified ones. These results support an assisted, auditable workflow, not unattended
-scientific curation or a privacy mechanism.
+Many datasets that researchers would like to study cannot be shared at the record level, yet the
+papers built on them routinely publish the means, standard deviations, category rates, and
+correlations needed to sketch the underlying population. This paper presents AgentDataset, a
+command-line pipeline that turns such published statistics into a synthetic table. Each statistic
+is handled as an evidence-bearing claim: a language model extracts it together with its supporting
+passage, an agent or human reviews it, and a Gaussian copula samples the reviewed specification.
+We evaluated the pipeline on three real papers, four benchmark datasets, and a set of diagnostic
+probes. Extraction guided by a caller-supplied schema reached .708 micro-F1 on prespecified
+statistics. Over 30 seeds, synthetic tables preserved most ranking signal but lost minority-class
+and nonlinear utility. Two results are deliberately negative: the internal fidelity score did not
+move when we corrupted the input statistics, and the review gate rejected every unsupported claim
+but accepted only 3 of 20 verified ones. The system is therefore best read as an assisted,
+auditable workflow, not as unattended scientific curation or a privacy mechanism.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-Published papers routinely report the aggregates needed to reconstruct a plausible population:
-means, standard deviations, category probabilities, and pairwise correlations. This paper studies
-the task of turning those aggregates into a synthetic table. The task matters when record-level
-data cannot be shared because of privacy, contractual, or licensing restrictions. Record-trained
-synthesizers such as SDV~\citep{patki2016} fit individual rows, which are unavailable in this
-setting; they therefore serve as data-access upper bounds rather than direct competitors.
+Much of the data behind published research never leaves the institution that collected it.
+Clinical trial records, national health surveys, and student mental-health studies are routinely
+withheld for privacy, contractual, or licensing reasons. The papers built on these data, however,
+usually report enough aggregate information to sketch the population they describe: means and
+standard deviations for continuous measures, category proportions, and pairwise correlations. A
+researcher who wants to prototype an analysis, teach a method, or test a pipeline before requesting
+access could, in principle, rebuild a plausible table from those numbers. Record-trained
+synthesizers such as SDV~\citep{patki2016} cannot help directly, because they fit individual rows
+that are unavailable in this setting; we therefore use them as an upper bound on what full data
+access would buy rather than as competitors.
 
-The task is hard for three reasons. First, extracting statistics from scientific text is
-error-prone: reported values can be hallucinated, mislabeled, or taken from the wrong population
-or arm, and language-model extraction has documented failure modes
-~\citep{nasar2018,liu2025,song2025,sror2026}. Second, papers selected for the same query may
-report incompatible measures under the same name, so averaging them without context can create a
-specification that no source supports. Third, the usual internal fidelity score compares
-generated rows with the specification that generated them, so it cannot detect an error in that
-specification. These three issues concern evidence, not sampling, and are not addressed by a
-better synthesizer alone.
+The core bottleneck is not sampling; it is evidence. Three problems stand in the way. First,
+extracting statistics from scientific text is error-prone: a value can be hallucinated, attached to
+the wrong variable, or taken from the intervention arm when the population mean was intended, and
+language-model extraction has documented failure modes of exactly this kind
+~\citep{nasar2018,liu2025,song2025,sror2026}. Second, papers retrieved for the same query may report
+incompatible measures under the same name; averaging an adult and an adolescent ``BMI'' produces a
+number that no study supports. Third, the usual quality score compares generated rows with the
+specification that generated them, so it cannot notice when that specification is wrong. None of
+these problems is solved by a better synthesizer.
 
-Our insight is to separate evidence from synthesis. We represent every statistic as a
-\textit{claim} with an evidence passage and source identity, and we treat the \textit{specification}
-consumed by the sampler as an explicit, reviewable object rather than an implicit by-product of
-extraction. AgentDataset implements this insight as a CLI pipeline: discovery and evidence-bearing
-extraction produce claims; an agent accepts, rejects, or defers each claim, with a human override;
-a reconciliation module keeps incompatible cross-source measures separate; a copula synthesizer
-draws the table; and a validator reports sampler diagnostics alongside external utility checks.
-Figure~\ref{fig:walkthrough} shows a concrete walkthrough.
+Our approach is to separate evidence from synthesis. Every statistic enters the system as a
+\textit{claim}: a value together with the passage that supports it and the source it came from.
+The collection of claims that the sampler finally consumes, the \textit{specification}, is treated
+as an explicit object that a reviewer can inspect and edit, rather than as a hidden by-product of
+extraction. AgentDataset implements this idea as a command-line pipeline. It finds candidate
+papers, extracts claims, lets an agent accept, reject, or defer each claim (with a human override),
+keeps incompatible sources apart, draws the table with a Gaussian copula, and reports both
+sampler diagnostics and external utility checks. Figure~\ref{fig:walkthrough} follows one paper
+through this process.
 
-The contributions are (1) an end-to-end assisted workflow with an agentic review gate, (2) a copula
-synthesizer with correlation diagnostics and an opt-in nearest-PSD repair, (3) an evidence-aware
-reconciliation module, and (4) an evaluation that separates sampler consistency from source
-fidelity. Two findings are deliberately negative: the internal score cannot detect upstream
-parameter error, and the current review gate is too conservative to be the default. The evaluation
-is organized around seven questions: can the pipeline find and read real papers, how much
-downstream utility survives, what the internal scores certify, and whether the review and
-reconciliation stages work as intended.
+This work makes four contributions: (i) an end-to-end assisted workflow with an agentic review
+gate; (ii) a copula synthesizer with correlation diagnostics and an opt-in repair for invalid
+correlation matrices; (iii) an evidence-aware reconciliation module for cross-source
+disagreement; and (iv) an evaluation that deliberately separates sampler consistency from source
+fidelity. The evaluation is organized around seven questions, from whether the pipeline can find
+and read real papers to whether the review stage works as intended. Two of its findings are
+negative and are reported as such: the internal score cannot detect upstream parameter error, and
+the current review gate is too conservative to be the default.
+
+\section{Background and Related Work}
+\label{sec:background}
+
+\paragraph{Synthesis from aggregates.} Releasing summary statistics instead of records has a long
+history in statistical disclosure control, where synthetic data are generated so that analysts can
+work without seeing real respondents~\citep{rubin1993,hundepool2012,taub2018}. Those methods
+assume the data holder runs the synthesizer. Our setting is the reverse: an outsider has only what
+was printed in a paper and must decide which printed numbers to trust.
+
+\paragraph{Gaussian copulas.} A copula separates two questions: what each variable looks like on its
+own (its \textit{marginal} distribution) and how the variables move together. A Gaussian copula
+answers the second question with a correlation matrix over a hidden normal variable, then maps each
+hidden column onto the desired marginal~\citep{joe2014,trivedi2006}. This matches the inputs a paper
+typically provides, namely per-variable summaries and pairwise correlations. Vine copulas capture
+richer dependence~\citep{aas2009} but need conditional statistics that papers rarely report.
+
+\paragraph{Extraction from scientific text.} Information extraction from scientific articles is a
+mature field~\citep{nasar2018}, and language models have made schema-guided extraction practical.
+Recent studies also document where these models fail: numbers are recovered more reliably than the
+context that gives them meaning, and models rarely abstain when a value is absent
+~\citep{liu2025,song2025,sror2026}. Our design responds by attaching evidence to every value so that
+those failures can be caught downstream.
+
+\paragraph{Evaluating synthetic tables.} We use the standard train-synthetic, test-real (TSTR)
+protocol: a model is trained on synthetic rows and evaluated on held-out real rows. Train-real,
+test-real (TRTR) gives the ceiling. A useful table should approach TRTR, and a table that only
+matches its own specification has not yet shown that it is useful.
 
 \section{Method}
 \label{sec:method}
 
 AgentDataset converts a research query into a synthetic table through four modules. Each module
-takes an explicit artifact as input and emits an explicit artifact: source records, claims, a
-reviewed specification, and finally a table with a validation report. This design makes it
-possible to audit which source supports each generated statistic, and to measure modules
-separately rather than only through end-to-end scores. Figure~\ref{fig:pipeline} shows the full
-pipeline, including the review gate, the reconciliation branch, and the audit trail.
+reads an explicit artifact and writes another: source records, claims, a reviewed specification,
+and finally a table with a validation report. Because every intermediate result is saved, a user
+can trace any generated statistic back to the passage that supports it, and each module can be
+measured on its own rather than only through end-to-end scores. Figure~\ref{fig:pipeline} shows the
+full pipeline, including the review gate, the reconciliation branch, and the audit trail.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{Figures/pipeline}
-\caption{The AgentDataset pipeline. Solid arrows are the default path; dashed teal arrows are audit
-links from the reviewed specification and reconciliation; the amber arrow is the agentic refinement
-loop. Every statistic enters synthesis as an evidence-bearing claim, so a generated row can be
-traced to the source passage that supports it.}
+\caption{The AgentDataset pipeline in three stages. Evidence acquisition turns a query into
+evidence-bearing claims; review and specification filters and merges them, with a human able to
+override any agent decision; synthesis and validation draws and scores the table, refining the
+noise level until the critique stops. Each stage writes its artifacts to a session directory
+(right), so a generated statistic can be traced back to the passage that supports it. The dashed
+reconciliation path is an opt-in replacement for default averaging.}
 \label{fig:pipeline}
 \end{figure*}
 
 \subsection{Discovery and evidence-bearing extraction}
 \label{sec:extract}
 
-Discovery expands the query with an LLM, searches a ranked candidate pool, deduplicates by
-normalized URL, and scores candidates for statistical availability. It is needed because a query
-rarely names the exact document that contains the desired statistics. HTML is converted with
-trafilatura and PDFs with a layout-aware parser; the resulting text is chunked (8000 characters,
-500 overlap) and parsed by a natural-language prompt that enforces the output schema. Results are
-merged by normalized variable name and correlation pair. The output is a list of claims, each
-carrying a value, an evidence passage, a source identity, and a type (reported, derived, or
-inferred). Because unsupported values and unresolvable names are preserved as claims rather than
-dropped, later stages can inspect them instead of silently inheriting them.
+A query rarely names the exact document that contains the desired statistics, so the pipeline
+begins with discovery. A language model expands the query, a web search returns a ranked candidate
+pool, duplicates are removed by normalized URL, and each candidate is scored for how likely it is to
+report usable statistics. HTML is converted with trafilatura and PDFs with a layout-aware parser.
+The text is split into overlapping chunks (8000 characters, 500 overlap) and passed to a
+natural-language prompt that enforces the output schema; results are merged by normalized variable
+name and correlation pair.
+
+The output is a list of claims. A claim records a value, an evidence passage, a source identity,
+and a type: \textit{reported} (printed in the paper), \textit{derived} (computed from printed
+values), or \textit{inferred} (filled in by the model). For example, ``mean SAS-SV score 35.7,
+$N{=}447$'', together with the sentence it came from, is one reported claim. Unsupported values and
+unresolvable variable names are kept as claims rather than silently dropped, so later stages can
+inspect them instead of inheriting them.
 
 \subsection{Agentic review and reconciliation}
 \label{sec:review}
 
-The review gate exists because extraction precision is not high enough to trust every claim.
-Before synthesis, an LLM agent accepts, rejects, or defers each claim against its evidence and the
-declared population, arm, and time point; the \texttt{run} command builds the specification only
-from accepted claims, and \texttt{review} lets a human override any decision. A second challenge
-is cross-source disagreement. The shipped run path still averages same-named variables and
-correlation pairs. A separate reconciliation module instead groups measures by normalized name,
-unit, and study context, keeps per-study estimates side by side, and records a decision for each
-merge; incompatible populations remain separate. Wiring that module into the default workflow is
-ongoing work, and the Q7 study measures the gate rather than assuming that it helps.
+Extraction is not precise enough to trust every claim, so a review gate sits between extraction and
+synthesis. An LLM agent reads each claim alongside its evidence and the declared population, study
+arm, and time point, then accepts, rejects, or defers it. The \texttt{run} command builds the
+specification only from accepted claims, and the \texttt{review} command lets a human override any
+decision.
 
-In practice, a user runs \texttt{agentdataset discover} to inspect candidates,
-\texttt{agentdataset run} to stage claims for review, \texttt{agentdataset review} to accept or
-override agent decisions, \texttt{agentdataset synthesize} to generate the table, and
-\texttt{agentdataset validate} to audit the result. This sequence keeps the human in the loop at
-the two points where evidence is weakest: source selection and claim approval. The CLI is the only
-interface; all commands emit machine-readable artifacts under a session directory.
+Cross-source disagreement is a separate problem. The shipped run path still averages variables and
+correlation pairs that share a name. A dedicated reconciliation module instead groups measures by
+normalized name, unit, and study context, keeps per-study estimates side by side, and records a
+decision for each merge, so incompatible populations stay separate. Wiring this module into the
+default workflow is ongoing work, and Q7 measures the gate directly rather than assuming that it
+helps.
+
+In practice, a user runs five commands in order: \texttt{discover} to inspect candidate sources,
+\texttt{run} to stage claims for review, \texttt{review} to accept or override agent decisions,
+\texttt{synthesize} to generate the table, and \texttt{validate} to audit the result. This sequence
+keeps a person in the loop at the two points where evidence is weakest, namely source selection and
+claim approval. Every command writes machine-readable artifacts to a session directory.
 
 \subsection{Gaussian-copula synthesis}
 \label{sec:synth}
 
-The synthesizer is needed because the available inputs are marginals and pairwise correlations,
-not rows. It draws parametric marginals (normal, uniform, gamma, categorical) and imposes
-pairwise correlations through a rank transform over a latent Gaussian
-~\citep{joe2014,trivedi2006}; vine-copula alternatives~\citep{aas2009} require richer reported
-statistics than a typical paper provides. Diagnostics record declared, applied, and skipped pairs
-and matrix conditioning; positive-definiteness is measured by eigendecomposition rather than
-inferred from a Cholesky failure. An opt-in nearest-PSD repair is available with the unmodified
-matrix retained. Categorical variables are drawn as integer codes and rank-transformed, so
-treating arbitrary label order as ordinal is a documented limitation of this design.
+The synthesizer receives marginals and pairwise correlations, not rows. It draws each variable from
+a parametric marginal (normal, uniform, gamma, or categorical) and imposes the declared
+correlations through a rank transform over a latent Gaussian~\citep{joe2014,trivedi2006}. Put simply,
+it first generates correlated normal noise and then reshapes each column to have the requested
+distribution while keeping its rank order.
+
+Because correlations extracted from several sentences need not form a valid matrix, the synthesizer
+also reports diagnostics: which pairs were declared, applied, or skipped, and how well conditioned
+the matrix is. Positive-definiteness is checked by eigendecomposition rather than inferred from a
+failed Cholesky factorization. An opt-in nearest-PSD repair adjusts an invalid matrix while keeping
+the original on record. One limitation follows from the design: categorical variables are drawn as
+integer codes and then rank-transformed, so an arbitrary label order is treated as if it were
+ordinal.
 
 \subsection{Validation and the agentic loop}
 \label{sec:loop}
 
-Validation is needed because the sampler can only reproduce the specification it receives. The
-validator reports KS (or chi-square for categorical) fit, correlation similarity, bias, and a
-synthetic-row dispersion diagnostic. Plausibility, grounding, and claim-grounding scores feed a
-trust score, while an LLM critique suggests the next action. Algorithm~\ref{alg:pivot} summarizes
-the noise-pivot loop, where $\eta$ is the noise level, $p$ is patience, $\alpha$ the exploitation
-factor, $\beta$ the exploration multiplier, $\rho$ the reset interval, and $p\rho$ the reset
-multiple. The advantage of this separation is that sampler diagnostics remain comparable across
-runs while trust and external utility tests carry the claims about source fidelity.
+The sampler can only reproduce the specification it receives, so validation asks two different
+questions. The first is whether the sampler did its job. Kolmogorov--Smirnov (KS) or chi-square
+fit, correlation similarity, bias, and a row-dispersion diagnostic answer it by comparing the table
+with its own specification. The second is whether the specification is believable. Plausibility,
+grounding, and claim-grounding scores feed a separate trust score, and an LLM critique suggests the
+next action. Keeping the two apart means sampler diagnostics stay comparable across runs, while
+claims about source fidelity rest on trust and external utility tests.
+
+Algorithm~\ref{alg:pivot} summarizes the refinement loop. The noise level $\eta$ controls how much
+extra spread the sampler adds to each marginal; at $\eta = 0.1$, for instance, a normal variable is
+drawn with a standard deviation 10\% wider than declared. The loop shrinks $\eta$ by the
+exploitation factor $\alpha$ after $p$ non-improving iterations (the patience), otherwise widens it
+by the exploration multiplier $\beta$, and resets it every $p\rho$ non-improving iterations, where
+$\rho$ is the reset interval.
 
 \begin{algorithm}[t]
 \caption{Synthesis--validation--critique loop.}
@@ -193,45 +244,46 @@ runs while trust and external utility tests carry the claims about source fideli
 \section{Evaluation}
 \label{sec:questions}
 
-The evaluation uses two evidence tiers. Q1--Q6 are frozen measurements of the extraction--synthesis
-core; Q7 is a separate study of the review and reconciliation stages. The tiers are reported
-separately because mixing them would imply that the frozen benchmarks measured stages they bypass.
-All live calls were routed through OpenRouter via \texttt{litellm}; the extraction model was
-GPT-4o and the loop model used OpenRouter auto-routing. Seeds control data splits and synthesis,
-and values are means over seeds unless noted.
+The evaluation is split into two tiers of evidence. Q1--Q6 are frozen measurements of the
+extraction and synthesis core; Q7 is a separate study of the review and reconciliation stages. We
+report the tiers separately so that no reader assumes the frozen benchmarks exercised stages they
+bypass. All live calls were routed through OpenRouter via \texttt{litellm}; the extraction model was
+GPT-4o and the loop model used OpenRouter auto-routing. Seeds control data splits and synthesis, and
+values are means over seeds unless stated otherwise.
 
-Tables~\ref{tab:utility} and~\ref{tab:review_gate} carry the headline utility and review-gate
-results. Appendix Tables~\ref{tab:design}, \ref{tab:realpapers}, \ref{tab:extraction},
-\ref{tab:provider}, \ref{tab:noise}, \ref{tab:pivot}, \ref{tab:validity},
-\ref{tab:correlation}, \ref{tab:e2e}, and~\ref{tab:calibration} supply the design, protocols, and
-diagnostics in that order. Metrics fall into four groups: extraction quality (precision, recall,
-F1), downstream utility (minority-F1, ROC-AUC, R$^2$), sampler diagnostics (fidelity, correlation
-score, KS, bias), and practical cost (USD, latency, token counts). Keeping these groups separate
-is essential: a high sampler diagnostic does not imply correct source statistics or useful
-downstream predictions.
-
-
+Metrics fall into four groups, and keeping them apart is essential. \textit{Extraction quality}
+(precision, recall, F1) asks whether the right numbers were read. \textit{Downstream utility}
+(minority-class F1, ROC-AUC, R$^2$) asks whether a model trained on the synthetic table works on real
+data. \textit{Sampler diagnostics} (fidelity, correlation score, KS, bias) ask whether the table
+matches its own specification. \textit{Practical cost} (USD, latency, tokens) asks what a run costs.
+A high sampler diagnostic does not imply correct statistics or useful predictions. The seven
+questions are:
 
 \begin{description}
-\item[Q1: Real documents.] Three heterogeneous papers (a randomized trial, an NHANES comparison,
-  and a student mental-health survey) are processed end to end; discovery, parsing, extraction,
-  and synthesis are scored separately over 30 synthesis seeds.
-\item[Q2: Downstream utility.] Adult, Pima, German Credit, and Concrete are evaluated over 30
-  paired splits using gold summaries computed from each training fold, so extraction is held
-  perfect. Logistic regression, gradient-boosted trees, one-shot synthesis, independent
-  marginals, and an SDV Gaussian copula fitted on real records are compared.
-\item[Q3: Extraction.] A 30-case challenge set covers ten failure categories with five
-  repetitions per case and arm; prompt style and model are varied, and precision, recall, F1,
-  hallucination, abstention, tokens, and cost are measured.
-\item[Q4: Optimization.] An eight-domain $\times$ five-seed $\times$ six-budget sweep yields 240
-  cells with a fresh synthesizer per cell, plus a noise-matched one-shot control.
-\item[Q5: Cost.] Per-call cost and latency are augmented with instrumented end-to-end runs over
-  the real-paper pipeline, separating API, network, and local time.
-\item[Q6: Diagnostics.] Parameter corruption, correlation-matrix stress tests, and Adult
-  calibration probe what the internal score certifies.
-\item[Q7: Review gate.] A dedicated study runs the production reviewer on saved verified and
-  unsupported claims and measures its effect on deterministic synthesis and reconciliation.
+\item[Q1: Real documents.] Can the pipeline find and read real papers? Three heterogeneous papers (a
+  randomized trial, an NHANES comparison, and a student mental-health survey) are processed end to
+  end, and discovery, parsing, extraction, and synthesis are scored separately over 30 synthesis
+  seeds.
+\item[Q2: Downstream utility.] How much predictive value survives? Adult, Pima, German Credit, and
+  Concrete are evaluated over 30 paired splits using gold summaries computed from each training
+  fold, so extraction is held perfect. Logistic regression and gradient-boosted trees are trained on
+  AgentDataset, one-shot, independent-marginal, and SDV tables, the last fitted on real records.
+\item[Q3: Extraction.] Where does extraction fail? A 30-case challenge set covers ten failure
+  categories with five repetitions per case and arm, varying prompt style and model.
+\item[Q4: Optimization.] Does iterating help? An eight-domain $\times$ five-seed $\times$
+  six-budget sweep yields 240 cells, plus a noise-matched one-shot control.
+\item[Q5: Cost.] What does one dataset cost? Instrumented end-to-end runs separate API, network,
+  and local time.
+\item[Q6: Diagnostics.] What does the internal score certify? Parameter corruption,
+  correlation-matrix stress tests, and Adult calibration probe its limits.
+\item[Q7: Review gate.] Does review filter the right claims? The production reviewer is run on saved
+  verified and unsupported claims, and its effect on synthesis and reconciliation is measured.
 \end{description}
+
+Tables~\ref{tab:utility} and~\ref{tab:review_gate} carry the headline results. Appendix
+Tables~\ref{tab:design}, \ref{tab:realpapers}, \ref{tab:extraction}, \ref{tab:provider},
+\ref{tab:noise}, \ref{tab:pivot}, \ref{tab:validity}, \ref{tab:correlation}, \ref{tab:e2e},
+and~\ref{tab:calibration} supply the design, protocols, and supporting diagnostics.
 
 \section{Results}
 \label{sec:results}
@@ -239,21 +291,22 @@ downstream predictions.
 \subsection{Q1: Real papers}
 \label{sec:q1}
 
-Discovery found all three prespecified sources, and extraction is the bottleneck in the pipeline.
-The CALERIE trial first appears at rank 13, so this is target recovery rather than recall@5. On
-the prespecified fields, caller-schema-guided extraction reaches precision .575, recall .920,
-and .708 micro-F1, while the earlier unguided extractor reached .304. The three-paper extraction
-replicate costs \$0.122 and 44.4 seconds over 21 calls (schema derivation plus chunked
-extraction). These are extraction-only measurements: the runs do not pass through the review
-gate, which the Q7 study evaluates separately. Figure~\ref{fig:walkthrough} shows one
-end-to-end example.
+Discovery found all three prespecified sources, and extraction turned out to be the bottleneck. The
+CALERIE trial first appears at rank 13, so this result measures whether the target was recovered at
+all rather than recall@5. On the prespecified fields, caller-schema-guided extraction reaches
+precision .575, recall .920, and .708 micro-F1, compared with .304 for the earlier unguided
+extractor. In other words, the extractor now finds almost every statistic it is asked for, but
+roughly four in ten of its outputs still need to be filtered. The three-paper replicate costs
+\$0.122 and 44.4 seconds over 21 calls (schema derivation plus chunked extraction). These runs do
+not pass through the review gate; Q7 evaluates that stage separately.
 
-In the frozen pipeline study, synthesis from LLM extractions approached synthesis from
-hand-curated gold statistics on the trial
-(97.41 vs 98.61 fidelity) and the survey (96.81 vs 98.45), but the coarse categorical NHANES
-specification remains hard even with gold inputs (61.63 vs 63.35; Table~\ref{tab:realpapers}).
-The fidelity score measures reproduction of the declared specification, not correctness of that
-specification, so these values should not be read as utility against the source population.
+When the extracted statistics are passed to the synthesizer, the result closely tracks synthesis
+from hand-curated gold statistics on the trial (97.41 vs 98.61 fidelity) and the survey (96.81 vs
+98.45). The NHANES specification, which consists of coarse categories, remains hard even with gold
+inputs (61.63 vs 63.35; Table~\ref{tab:realpapers}). Fidelity here measures how faithfully the table
+reproduces the declared specification, not whether that specification is correct, so these values
+should not be read as accuracy against the source population. Figure~\ref{fig:walkthrough} shows
+one paper end to end.
 
 \begin{figure*}[t]
 \centering
@@ -267,24 +320,28 @@ Output & 447 rows, fidelity 96.81 \\
 Caveat & omitted correlation not recovered \\
 \bottomrule
 \end{tabular}
-\caption{A real-paper walkthrough. The reported correlation is applied; a correlation the source
-does not report is not invented, so high internal fidelity does not imply source fidelity.}
+\caption{A real-paper walkthrough. The reported correlation is applied, but a correlation the
+source does not report is not invented. High internal fidelity therefore does not imply that the
+table matches the source population.}
 \label{fig:walkthrough}
 \end{figure*}
 
 \subsection{Q2: Downstream utility}
 \label{sec:q2}
 
-With perfect extraction, the reported correlations preserve much of the ranking signal but not
-all task utility. Table~\ref{tab:utility} reports minority-F1/ROC-AUC for classification and
-R$^2$/RMSE for regression over 30 paired splits. On Adult, AgentDataset reaches .381/.850 versus
-TRTR .542/.850 and SDV .112/.838; independent marginals collapse to .000/.509. ROC-AUC matches
-TRTR and is close to SDV, whereas minority F1 is sensitive to the decision threshold. The one-shot
-copula is nearly identical (.382/.850), so the reported correlations, not refinement, supply the
-benefit. On Concrete, AgentDataset reaches R$^2$ .528 versus .622 for SDV, which fits record-level
-data and captures nonlinear structure beyond pairwise correlations. Selecting a threshold on
-synthetic validation data raises Adult minority F1 from .381 to .617 without real test labels, but
-cannot remove the ranking deficit (Table~\ref{tab:calibration}).
+With perfect extraction, the reported correlations preserve most of the ranking signal but not all
+task utility. Table~\ref{tab:utility} reports minority-class F1 and ROC-AUC for classification, and
+R$^2$ and RMSE for regression, over 30 paired splits. On Adult with logistic regression,
+AgentDataset reaches .381/.850 against .542/.850 for TRTR and .112/.838 for SDV, while independent
+marginals collapse to .000/.509. The ROC-AUC therefore matches training on real data: the synthetic
+table ranks individuals almost as well as the real one. Minority F1 is lower because it depends
+on where the decision threshold falls. Selecting the threshold on synthetic validation data, without
+touching real test labels, raises Adult minority F1 from .381 to .617 (Table~\ref{tab:calibration}).
+
+Two further results narrow the claim. The one-shot copula is nearly identical to the looped one
+(.382/.850), so the benefit comes from the reported correlations, not from refinement. On Concrete,
+AgentDataset reaches R$^2$ .528 against .622 for SDV, which sees the records and can learn
+nonlinear structure that pairwise correlations cannot express.
 
 \begin{table*}[t]
 \centering
@@ -303,66 +360,70 @@ Concrete & LR & .598/10.44 & .587/10.59 & .586/10.60 & -.026/16.73 & -1.320/20.2
  & HGB & .926/4.46 & .528/11.31 & .497/11.66 & -.256/18.48 & .622/10.08 \\
 \bottomrule
 \end{tabular}
-\caption{Extended TSTR utility, 30 seeds (Q2). Cells are minority-F1/ROC-AUC for classification
-and R$^2$/RMSE for regression; the last two columns are independent marginals and SDV.}
+\caption{Train-synthetic, test-real utility over 30 seeds (Q2). Cells are minority-F1/ROC-AUC for
+classification and R$^2$/RMSE for regression. TRTR trains on real data and is the ceiling;
+Independent samples each variable on its own; SDV is fitted on real records.}
 \label{tab:utility}
 \end{table*}
 
 \subsection{Q3: Extraction}
 \label{sec:q3}
 
-Prompt compression saves tokens but costs extraction quality. On the challenge set, the Caveman
-prompt reaches F1 .710 against .778 for the schema-matched natural-language prompt, with
-hallucination rising from .098 to .154; regex reaches F1 .156 and is retained only as a documented,
-near-silent baseline. Variable-name accuracy stays in the 0.44--0.56 range in the challenge summary:
-extracting a number is easier than assigning it to the right variable. Provider cost and latency are small but non-trivial
-(Table~\ref{tab:provider}).
+Compressing the prompt saves tokens but costs accuracy. On the challenge set, the terse ``Caveman''
+prompt reaches F1 .710 against .778 for the schema-matched natural-language prompt, and its
+hallucination rate rises from .098 to .154. A regex baseline reaches F1 .156; it almost never fires,
+so it is kept only as a reference point. The more revealing number is variable-name accuracy, which
+stays between 0.44 and 0.56: models read numbers more reliably than they decide which variable a
+number belongs to. Provider cost and latency are small but not negligible (Table~\ref{tab:provider}).
 
 \subsection{Q4: Optimization budget}
 \label{sec:q4}
 
-Most of the gain attributed to iteration count is a noise-level effect. Budget zero uses the
-standalone default noise of 0.1 and scores 59.82, while the loop starts at 0.02. A noise-matched
-one-shot control at 0.02 scores 95.82 over the same 40 cells, identical to the one-iteration arm
-in Table~\ref{tab:noise}; three iterations add 4.02 fidelity points (paired $t$ $p=0.0034$). In a
-wider schedule sweep, fixed noise 0.01 beats the shipped schedule at the same budget (99.88 vs
-88.50), and the reset branch is inert at the shipped settings (Table~\ref{tab:pivot}). The defaults
-are retained for reproducibility; iteration count is a weak substitute for a well-chosen starting
-noise.
+Most of the apparent benefit of iteration is really a benefit of starting with less noise. Budget
+zero uses the standalone default noise of 0.1 and scores 59.82, whereas the loop starts at 0.02. A
+one-shot control run at 0.02 scores 95.82 over the same 40 cells, identical to the one-iteration arm
+in Table~\ref{tab:noise}. Three iterations then add a further 4.02 fidelity points (paired $t$
+$p=0.0034$). In a wider schedule sweep, simply fixing the noise at 0.01 beats the shipped schedule
+at the same budget (99.88 vs 88.50), and the reset branch has no effect at the shipped settings
+(Table~\ref{tab:pivot}). We keep the defaults for reproducibility, but the lesson is that a
+well-chosen starting noise matters more than the number of iterations.
 
 \subsection{Q5: Cost and latency}
 \label{sec:q5}
 
-Discovery dominates the cost of producing a dataset. One finished dataset averages \$0.01686 and
-41.84 seconds: 33.06 seconds of network time, 7.80 seconds of LLM API time across three calls
-(query expansion, source suggestion, extraction), and under one second of local computation. Human
-source-review time is excluded. This means cheaper synthesis would not materially reduce the cost
-of the full pipeline (Table~\ref{tab:e2e}).
+Producing one dataset costs under two cents and under a minute, and most of that time is spent
+waiting on the network. A finished dataset averages \$0.01686 and 41.84 seconds: 33.06 seconds of
+network time, 7.80 seconds of LLM API time across three calls (query expansion, source suggestion,
+and extraction), and under one second of local computation (Table~\ref{tab:e2e}). Human
+source-review time is excluded. A faster synthesizer would therefore barely change the cost of the
+full pipeline.
 
 \subsection{Q6: What the score certifies}
 \label{sec:q6}
 
-The internal fidelity score certifies sampler consistency, not source fidelity. Perturbing declared
-parameters before synthesis leaves reported fidelity, correlation, and KS unchanged at every
-corruption level, while external KS distance against real data rises from 0.13 to 0.97
-(Table~\ref{tab:validity}). Correlation diagnostics do carry signal about synthesis failures: name
-resolution, not matrix non-PD, was the dominant way declared dependence was lost on real inputs,
-and the repaired path applies all resolvable pairs (Table~\ref{tab:correlation}). Repair cannot
-recover information that was never declared.
+The internal fidelity score certifies that the sampler is consistent, not that the source statistics
+are correct. When we deliberately corrupted the declared parameters before synthesis, reported
+fidelity, correlation, and KS did not change at any corruption level, while the KS distance to the
+real data rose from 0.13 to 0.97 (Table~\ref{tab:validity}). A table built from swapped statistics
+thus looks exactly as good internally as one built from the true values.
+
+The correlation diagnostics, by contrast, do expose real synthesis failures. On real inputs, the
+dominant way declared dependence was lost was a variable name that failed to resolve, not an invalid
+matrix, and the repaired path applies every resolvable pair (Table~\ref{tab:correlation}). Repair
+cannot, however, recover a correlation that was never declared.
 
 \subsection{Q7: Review gate and reconciliation}
 \label{sec:q7}
 
 The review gate filters unsupported claims reliably but is too conservative to be the default. We
-built 55 claims from three source documents: 20 statistics from the dual-pass gold standard with
-real evidence passages, and 35 recorded unsupported extractions without one. The production
-reviewer rejected all 35 unsupported claims (100\%) but accepted only 3 of 20 verified claims,
-deferring 12 and rejecting 5; two sources end with no synthesizable variables
-(Table~\ref{tab:review_gate}). The \texttt{gold} row there is a reduced numeric specification
-synthesized once at fixed noise, so its fidelity values are not comparable to the looped Q1 gold
-values. Reconciliation of the three gold specifications kept the one shared variable
-(\texttt{age}) separate rather than averaging across incompatible studies. These are mechanism
-and calibration results, not evidence that review improves downstream utility.
+built 55 claims from three source documents: 20 verified statistics from the dual-pass gold
+standard, each with its real evidence passage, and 35 recorded unsupported extractions without one.
+The production reviewer rejected all 35 unsupported claims but accepted only 3 of the 20 verified
+claims, deferring 12 and rejecting 5. As a result, two of the three sources end with no variables
+left to synthesize (Table~\ref{tab:review_gate}). Reconciliation of the three gold specifications
+kept the one shared variable (\texttt{age}) separate rather than averaging it across incompatible
+studies. These are results about the mechanism and its calibration; they do not show that review
+improves downstream utility.
 
 \begin{center}
 \small
@@ -384,60 +445,79 @@ Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
  & Agent reviewed & 0.0 & 0.0 & 0.0 & 0.0 \\
 \bottomrule
 \end{tabular}
-\captionof{table}{Agentic review gate and reconciliation study (Q7). Gold is a reduced
-numeric specification synthesized once at fixed noise, not the looped Q1 gold
-specification; ``no review gate'' accepts every claim, including recorded
-unsupported extractions; ``agent reviewed'' accepts only claims the production
-reviewer approved. Metrics are means over 30 seeds at fixed noise.}
+\captionof{table}{Agentic review gate and reconciliation study (Q7). ``Gold'' is a reduced numeric
+specification synthesized once at fixed noise, so its values are not comparable to the looped Q1
+gold values; ``no review gate'' accepts every claim, including unsupported ones; ``agent
+reviewed'' keeps only claims the production reviewer approved. Metrics are means over 30 seeds at
+fixed noise.}
 \label{tab:review_gate}
 \end{center}
 
-\section{Discussion and limitations}
+\section{Discussion}
 \label{sec:discussion}
 
-The operating envelope is narrow. AgentDataset reproduces per-variable marginals and pairwise
-monotone association, not higher-order structure; categorical dependence is ordinal by
-construction; and aggregate-only input is not a privacy mechanism despite its roots in disclosure
-control~\citep{hundepool2012,rubin1993,taub2018}. Extraction is reliable on explicit numbers but
-weak on variable identity, scope, and abstention. The review gate rejects unsupported claims but
-also discards most verified ones, so prompt calibration and the human override are required before
-it can be the default. Results are bounded by four datasets and three papers, exclude human review
-time, and do not address distribution shift between a published summary and a target population.
+Three findings stand out. (i) Published pairwise correlations carry most of the ranking signal a
+classifier needs: with perfect extraction, ROC-AUC on Adult matches training on real data, while
+minority-class F1 and nonlinear regression fall short. (ii) The internal fidelity score is a
+statement about the sampler, not about the world; it stayed fixed while the inputs were corrupted
+beyond recognition. (iii) Evidence handling, not sampling, limits the system: extraction recovers
+numbers more reliably than their variable names, and the review gate errs heavily on the side of
+rejection.
 
-\subsection{Where results contradicted expectations}
+\subsection{Divergence from initial expectations}
 \label{sec:expectations}
 
-We expected the agentic loop to improve downstream utility over a one-shot copula. The 30-seed
-study showed otherwise: one-shot and looped synthesis are nearly identical on classification,
-and the reported correlations, not refinement, supply the gain. We also expected the review gate to
-select the reliable claims among unsupported ones. It rejected every unsupported claim but also
-accepted only 3 of 20 verified claims. Both surprises point to the same lesson: added machinery
-does not help unless its contribution is measured against a direct baseline and checked for
-failure modes. This is why the paper reports one-shot, independent-marginal, and SDV baselines
-alongside the full pipeline, and why the review gate is presented as a mechanism study rather than
-a performance claim.
+We expected the agentic loop to improve downstream utility over a one-shot copula. The 30-seed study
+did not confirm this: one-shot and looped synthesis are nearly identical on classification, and the
+reported correlations, not refinement, supply the gain. We also expected the review gate to pick out
+the reliable claims from the unsupported ones. It did reject every unsupported claim, but it also
+let through only 3 of 20 verified claims. Both surprises carry the same lesson: added machinery
+helps only if its contribution is measured against a direct baseline. This is why the paper reports
+one-shot, independent-marginal, and SDV baselines alongside the full pipeline, and why the review
+gate is presented as a mechanism study rather than a performance claim.
 
-The evidence is also tiered. The frozen core measurements support claims about extraction,
-synthesis, and diagnostics; the separate Q7 study supports claims about the review and
-reconciliation stages only at the mechanism level. Validation against independent evidence and
-wiring reconciliation into the default merge path remain the next steps.
+\subsection{Limitations}
+\label{sec:limitations}
+
+This study has several limitations. First, the system reproduces per-variable marginals and
+pairwise monotone association, not higher-order structure, and it treats categorical labels as
+ordinal. Second, aggregate-only input is not a privacy mechanism, despite its roots in disclosure
+control~\citep{hundepool2012,rubin1993,taub2018}; no formal guarantee is claimed. Third, the evidence
+base is small: four benchmark datasets and three papers cannot represent the scientific literature,
+and human review time is excluded from every cost figure. Fourth, the evidence is tiered. The frozen
+measurements support claims about extraction, synthesis, and diagnostics, whereas the Q7 study
+supports claims about review and reconciliation only at the level of mechanism. Finally, the
+evaluation does not address distribution shift between a published summary and the population a
+user ultimately cares about.
+
+\section{Future Directions}
+\label{sec:future}
+
+The results point to three concrete next steps.
+
+\paragraph{Calibrating the review gate.} The reviewer should be tuned on a balanced set of claims it
+ought to accept and reject, and evaluated by post-review claim F1 rather than by decision counts
+alone. Until then, the human override remains essential.
+
+\paragraph{Reconciliation by default.} The reconciliation module should replace averaging in the
+default merge path and be tested on fixtures with unit changes, subgroup differences, and
+conflicting estimates.
+
+\paragraph{External validation.} Synthetic tables should be checked against independent evidence
+and downstream tasks, so that release decisions no longer rest on the internal score.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This paper addressed reconstruction of a synthetic table from published aggregates by treating
-each statistic as an evidence-bearing claim and keeping the synthesis specification reviewable.
-Experiments show that ranking signal and marginals survive, while minority-class and nonlinear
-utility do not, and that the internal score cannot detect upstream parameter error. The practical
-insight is that an assisted pipeline can be auditable without claiming source fidelity or privacy.
-
-Three concrete next steps follow from the evidence. First, calibrate the review prompt against a
-balanced set of accepted and rejected claims, then measure post-review claim F1 rather than only
-decision counts. Second, wire the reconciliation module into the default merge path and test it on
-fixtures with unit changes, subgroup differences, and conflicting estimates. Third, validate
-synthetic tables against independent evidence and downstream tasks, replacing the internal score
-as the basis for dataset release decisions. Until those steps are complete, the system should be
-read as an assisted, auditable prototype rather than an autonomous research assistant.
+This paper addressed the reconstruction of a synthetic table from published aggregates by treating
+each statistic as an evidence-bearing claim and keeping the synthesis specification open to review.
+The experiments show that marginals and ranking signal survive the trip from paper to table, while
+minority-class and nonlinear utility do not, and that the internal score cannot detect an error in
+the statistics it is given. These findings are as much about evaluation as about the system: a
+pipeline of this kind is trustworthy only when its sampler and its sources are judged separately.
+Read in that light, AgentDataset is an assisted, auditable prototype. It can make published numbers
+easier to inspect and reuse, provided that a person remains responsible for deciding which numbers
+deserve to be believed.
 
 \bibliography{aaai2027}
 
@@ -821,7 +901,7 @@ agentic loop is indistinguishable from a noise-matched one-shot copula on downst
 review gate rejects all unsupported claims but also rejects or defers most verified ones; the
 internal score cannot detect parameter corruption; and reconciliation is not yet wired into the
 default workflow. Each is a measured result with a stated protocol, and each motivates a concrete
-next step in the conclusion.
+next step in the Future Directions section.
 
 \subsection*{A.10 Failure taxonomy}
 
