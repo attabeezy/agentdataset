@@ -69,12 +69,13 @@ def _real_paper_rows() -> str:
     for source_id, label in labels.items():
         rank = int(_one(discovery, source_id=source_id)["first_relevant_rank"])
         llm = _one(extraction, source_id=source_id, condition="llm")
+        if llm["parse_status"] != "ok":
+            raise AssertionError(f"paper assumes successful parsing for {source_id}")
         regex_rows = extraction.loc[
             extraction["source_id"].eq(source_id) & extraction["condition"].eq("regex")
         ]
-        if llm["parse_status"] != "ok":
-            raise AssertionError(f"paper assumes successful parsing for {source_id}")
-        regex_f1 = "---" if regex_rows.empty else _f(regex_rows.iloc[0]["f1"])
+        if not regex_rows.empty:
+            raise AssertionError("caption says regex was not run on the real papers")
         gold_fidelity = _one(
             pipeline, source_id=source_id, condition="gold", metric="fidelity_score"
         )["mean"]
@@ -82,7 +83,7 @@ def _real_paper_rows() -> str:
             pipeline, source_id=source_id, condition="llm", metric="fidelity_score"
         )["mean"]
         lines.append(
-            f"{label} & {rank} & OK & {_f(llm['f1'])} & {regex_f1} & "
+            f"{label} & {rank} & OK & {_f(llm['f1'])} & "
             f"{float(gold_fidelity):.2f} / {float(llm_fidelity):.2f} \\\\"
         )
     return "\n".join(lines) + "\n"
@@ -363,12 +364,17 @@ def _review_gate_rows() -> str:
     for source_id, label in labels.items():
         for condition, condition_label in conditions.items():
             row = _one(frame, source_id=source_id, condition=condition)
+            n_variables = float(row["n_variables_mean"])
+            if n_variables == 0:
+                # Nothing was synthesized, so sampler scores are undefined, not zero.
+                fidelity = correlation = "---"
+            else:
+                fidelity = f"{float(row['fidelity_score_mean']):.1f}"
+                correlation = f"{float(row['correlation_score_mean']):.1f}"
             lines.append(
                 f"{label if condition == 'gold' else ''} & {condition_label} & "
-                f"{_mean(frame.loc[frame['source_id'].eq(source_id) & frame['condition'].eq(condition)], 'n_variables_mean'):.1f} & "
-                f"{float(row['n_pairs_applied_mean']):.1f} & "
-                f"{float(row['fidelity_score_mean']):.1f} & "
-                f"{float(row['correlation_score_mean']):.1f} \\\\"
+                f"{n_variables:.1f} & {float(row['n_pairs_applied_mean']):.1f} & "
+                f"{fidelity} & {correlation} \\\\"
             )
         lines.append("\\midrule")
     return "\n".join(lines[:-1]) + "\n"

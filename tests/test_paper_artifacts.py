@@ -103,3 +103,22 @@ def test_evidence_map_targets_current_submission():
     )
     assert "docs/submission/paper.tex" in text
     assert "neurips_2026" not in text
+
+
+def test_real_paper_table_omits_regex_column():
+    table = paper_artifacts.render_tables()["realpapers.tex"]
+    for line in table.splitlines()[:-1]:
+        assert line.count("&") == 4, line
+    assert "Regex F1" not in _paper_text()
+
+
+def test_review_gate_marks_empty_specifications_as_undefined():
+    rows = paper_artifacts.render_tables()["review_gate.tex"].splitlines()
+    for line in rows:
+        cells = [cell.strip() for cell in line.removesuffix("\\\\").split("&")]
+        if len(cells) != 6:
+            continue
+        if cells[2] == "0.0":
+            assert cells[4:] == ["---", "---"], line
+        else:
+            assert "---" not in cells, line

@@ -154,7 +154,7 @@ def iteration_budget() -> None:
                 xytext=(0, 6), textcoords="offset points", ha="center", va="bottom",
                 color=TEXT)
     ax.set_xticks(x, [str(b) for b in budgets])
-    ax.set_xlabel("Agent-loop iterations")
+    ax.set_xlabel("Refinement-loop iterations")
     ax.set_ylabel("Mean fidelity")
     ax.set_ylim(55, 106)
     ax.set_yticks([60, 70, 80, 90, 100])
