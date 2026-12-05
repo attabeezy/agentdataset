@@ -31,7 +31,7 @@
 Many datasets that researchers would like to study cannot be shared at the record level, yet the
 papers built on them routinely publish the means, standard deviations, category rates, and
 correlations needed to sketch the underlying population. This paper presents AgentDataset, a
-command-line pipeline that turns such published statistics into a synthetic table. Each statistic
+system that turns such published statistics into a synthetic table. Each statistic
 is handled as an evidence-bearing claim: a language model extracts it together with its supporting
 passage, an agent or human reviews it, and a Gaussian copula samples the reviewed specification.
 We evaluated the pipeline on three real papers, four benchmark datasets, and a set of diagnostic
@@ -62,8 +62,8 @@ extracting statistics from scientific text is error-prone: a value can be
 hallucinated~\citep{ji2023}, attached to the wrong variable, or taken from the intervention arm when
 the population mean was intended, and language-model extraction has documented failure modes of
 exactly this kind~\citep{nasar2018,liu2025,song2025,sror2026}. Second, papers retrieved for the same query may report
-incompatible measures under the same name; averaging an adult and an adolescent ``BMI'' produces a
-number that no study supports. Third, the usual quality score compares generated rows with the
+incompatible measures under the same name; averaging an adult and an adolescent body-mass index
+produces a number that no study supports. Third, the usual quality score compares generated rows with the
 specification that generated them, so it cannot notice when that specification is wrong. None of
 these problems is solved by a better synthesizer.
 
@@ -71,7 +71,7 @@ Our approach is to separate evidence from synthesis. Every statistic enters the 
 \textit{claim}: a value together with the passage that supports it and the source it came from.
 We call the set of claims the sampler consumes the \textit{specification} and make it an object a
 reviewer can inspect and edit, not a hidden by-product of extraction. AgentDataset implements this
-idea as a command-line pipeline. It finds candidate papers, extracts claims, lets an
+idea as a system. It finds candidate papers, extracts claims, lets an
 agent~\citep{yao2023} accept, reject, or defer each claim (with a human override),
 keeps incompatible sources apart, draws the table with a Gaussian copula, and reports both
 sampler diagnostics and external utility checks.
@@ -134,7 +134,7 @@ full pipeline, including the review gate, the reconciliation branch, and the aud
 \caption{The AgentDataset pipeline. The acquisition stage turns a query into evidence-bearing
 claims; the review stage filters and merges them, with a human able to override the agent; the
 synthesis stage draws and scores the table, refining the noise level. Each stage's header
-lists the artifacts it writes to the session directory, so a generated statistic can be traced to
+lists the records it saves, so a generated statistic can be traced to
 its supporting passage. The dashed path is an opt-in replacement for default averaging.}
 \label{fig:pipeline}
 \end{figure*}
@@ -152,8 +152,8 @@ name and correlation pair.
 
 The output is a list of claims. A claim records a value, an evidence passage, a source identity,
 and a type: \textit{reported} (printed in the paper), \textit{derived} (computed from printed
-values), or \textit{inferred} (filled in by the model). For example, ``mean SAS-SV score 35.7,
-$N{=}447$'', together with the sentence it came from, is one reported claim. Unsupported values and
+values), or \textit{inferred} (filled in by the model). For example, a printed mean SAS-SV score of
+35.7 in a sample of 447 students, together with the sentence it came from, is one reported claim. Unsupported values and
 unresolvable variable names are kept as claims rather than silently dropped, so later stages can
 inspect them instead of inheriting them.
 
@@ -162,21 +162,20 @@ inspect them instead of inheriting them.
 
 Extraction is not precise enough to trust every claim, so a review gate sits between extraction and
 synthesis. An LLM agent reads each claim alongside its evidence and the declared population, study
-arm, and time point, then accepts, rejects, or defers it. The \texttt{run} command builds the
-specification only from accepted claims, and the \texttt{review} command lets a human override any
-decision.
+arm, and time point, then accepts, rejects, or defers it. The specification is built only from
+accepted claims, and a human reviewer can override any of the agent's decisions.
 
-Cross-source disagreement is a separate problem. The shipped run path still averages variables and
+Cross-source disagreement is a separate problem. The default pipeline still averages variables and
 correlation pairs that share a name. A dedicated reconciliation module instead groups measures by
 normalized name, unit, and study context, keeps per-study estimates side by side, and records a
 decision for each merge, so incompatible populations stay separate. Making it the default is
 ongoing work; Q7 tests the gate and this module directly.
 
-In practice, a user runs five commands in order: \texttt{discover} to inspect candidate sources,
-\texttt{run} to stage claims for review, \texttt{review} to accept or override agent decisions,
-\texttt{synthesize} to generate the table, and \texttt{validate} to audit the result. This sequence
-keeps a person in the loop at the two points where evidence is weakest, namely source selection and
-claim approval. Every command writes machine-readable artifacts to a session directory.
+In practice, a user moves through five steps in order: inspecting candidate sources, staging
+extracted claims for review, accepting or overriding the agent's decisions, generating the table,
+and auditing the result. This sequence keeps a person in the loop at the two points where evidence
+is weakest, namely source selection and claim approval. Every step saves machine-readable records
+of its output.
 
 \subsection{Gaussian-copula synthesis}
 \label{sec:synth}
@@ -214,8 +213,8 @@ copula at a well-chosen noise level.
 
 The evaluation is split into two tiers of evidence. Q1--Q6 measure the extraction and synthesis
 core once, from committed artifacts that are never overwritten; Q7 is a separate study of the
-review and reconciliation stages, because Q1--Q6 bypass review and say nothing about it. All live calls were routed through OpenRouter via \texttt{litellm}; the extraction model was
-GPT-4o and the loop model used OpenRouter auto-routing. Seeds control data splits and synthesis, and
+review and reconciliation stages, because Q1--Q6 bypass review and say nothing about it. All live language-model calls were routed through the OpenRouter service; the extraction model was
+GPT-4o, and the refinement loop used OpenRouter's automatic model selection. Seeds control data splits and synthesis, and
 values are means over seeds unless stated otherwise.
 
 Metrics fall into four groups, and keeping them apart is essential. \textit{Extraction quality}
@@ -339,7 +338,7 @@ records.}
 \label{sec:q3}
 
 Compressing the prompt saves tokens but costs accuracy. On the challenge set, the compressed
-(``Caveman'') prompt reaches F1 .710 against .778 for the schema-matched natural-language prompt, and its
+prompt reaches F1 .710 against .778 for the schema-matched natural-language prompt, and its
 hallucination rate rises from .098 to .154. A regex baseline reaches F1 .156; it almost never fires,
 so it is kept only as a reference point. The more revealing number is variable-name accuracy, which
 stays between 0.44 and 0.56: models read numbers more reliably than they decide which variable a
@@ -426,7 +425,7 @@ extractions without an evidence passage. The production reviewer rejected all 35
 but accepted only 3 of the 20 gold-verified claims, deferring 12 and rejecting 5. Because the
 unsupported claims carried no passage at all, rejecting them is the easy half of the task. As a result, two of the three sources end with no variables
 left to synthesize (Table~\ref{tab:review_gate}). Reconciliation of the three gold specifications
-kept the one shared variable (\texttt{age}) separate rather than averaging it across incompatible
+kept the one shared variable, age, separate rather than averaging it across incompatible
 studies. These are results about the mechanism and its calibration; they do not show that review
 improves downstream utility.
 
@@ -452,10 +451,10 @@ Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
 \end{tabular}
 \captionof{table}{Agentic review gate study (Q7). Vars and Pairs count the variables and
 correlation pairs synthesized; Fid.\ and Corr.\ are sampler scores (--- when nothing is left
-to synthesize). ``Gold'' is a reduced numeric
+to synthesize). The gold condition is a reduced numeric
 specification synthesized once at fixed noise, so its values are not comparable to the looped Q1
-gold values; ``no review gate'' accepts every claim, including unsupported ones; ``agent
-reviewed'' keeps only claims the production reviewer approved. Metrics are means over 30 seeds at
+gold values; the condition without a review gate accepts every claim, including unsupported ones;
+the agent-reviewed condition keeps only claims the production reviewer approved. Metrics are means over 30 seeds at
 fixed noise.}
 \label{tab:review_gate}
 \end{center}
@@ -532,32 +531,20 @@ detail.
 
 \subsection*{A.1 Reproducibility and provenance}
 
-Every number in the paper comes from a committed artifact under \texttt{results/} or
-\texttt{analysis/}. The table bodies are generated by \texttt{analysis/paper\_artifacts.py}, which
-reads those files, checks seed counts and manifest fields, and writes the fragments that are
-inlined into this source. Its \texttt{-{}-check} mode fails when a fragment is stale, so editing a
-result file without regenerating the paper breaks an automated guard rather than silently changing
-a reported value. The same script verifies that each live study recorded a command and a git
-commit; the run manifests additionally record the model, the seed range, token usage, and cost.
-The query-derived-schema extraction manifest, for example, records 21 calls, \$0.122, and 44.4 seconds for
-the three-paper Q1 result.
+Every number in the paper comes from a stored result file in the project repository. The table
+bodies are generated automatically from those files, after checking that each study has the
+expected number of seeds and a complete run record. An automated check fails whenever a table no
+longer matches its result file, so a result cannot change without the paper being regenerated.
+Each live study also records the exact software version it ran on, the model, the seed range,
+token usage, and cost. The run record for query-derived-schema extraction, for example, shows 21
+calls, \$0.122, and 44.4 seconds for the three-paper Q1 result.
 
 The repository keeps two evidence tiers. Frozen artifacts support Q1--Q6 and are never overwritten;
-new studies write new files and new manifests. The Q7 review-gate study follows the same rule. This
+new studies write new result files and new run records. The Q7 review-gate study follows the same rule. This
 separation is deliberate: it prevents a later run from being folded into a frozen table, and it
-lets a reader tell which measurements were collected together. To regenerate the tables and re-run
-the guards:
-
-\begin{quote}
-\texttt{uv run python}\\
-\texttt{analysis/paper\_artifacts.py -{}-write}\\
-\texttt{uv run pytest -q}\\
-\texttt{tests/test\_paper\_artifacts.py}
-\end{quote}
-
-\noindent
-The tables are checked against those artifacts automatically; the prose numbers are checked by
-the paper-artifact tests where they restate a table value.
+lets a reader tell which measurements were collected together. The tables can be regenerated
+from the stored results with a single step, and a test suite then confirms that every table, and
+every number in the prose that restates a table value, agrees with those results.
 
 \subsection*{A.2 Experimental design}
 
@@ -655,7 +642,7 @@ challenge set (Q3).}
 \subsection*{A.5 Extraction challenge and provider cost (Q3)}
 
 The challenge set contains 30 cases spanning ten failure categories, with five repetitions per
-case and arm. The three arms are a compressed ``Caveman'' prompt, a schema-matched natural-language
+case and arm. The three arms are a compressed prompt, a schema-matched natural-language
 prompt, and a regex baseline. The compressed prompt is shorter but less precise; the natural prompt
 is the strongest arm; regex is retained as a near-silent baseline that is precise but recovers
 little. Table~\ref{tab:extraction} reports F1, precision, recall, hallucination rate, context-error
@@ -673,7 +660,7 @@ as an operating cost, not as a benchmark of model quality.
 {\small
 \begin{tabular}{llll}
 \toprule
-Metric & Caveman & Natural & Regex \\
+Metric & Compressed & Natural & Regex \\
 \midrule
 $F_1$ & .710 & .778 & .156 \\
 Precision & .638 & .720 & 1.000 \\
@@ -711,8 +698,8 @@ Anthropic & 3.95 & 0.0042 & 379 & 201 \\
 
 The budget study runs an eight-domain $\times$ five-seed $\times$ six-budget sweep, for 240 cells
 with a fresh synthesizer per cell; Table~\ref{tab:noise} gives the exact values behind
-Figure~\ref{fig:budget}, and the noise-matched control is committed at
-\texttt{results/one\_shot\_noise\_matched.csv}. Table~\ref{tab:pivot} comes from the separate
+Figure~\ref{fig:budget}, and the noise-matched control is stored as a separate result alongside
+it. Table~\ref{tab:pivot} comes from the separate
 schedule study (11 sources $\times$ 20 seeds) and compares the shipped schedule with fixed-noise and
 random-search controls at a five-iteration budget. The defaults are retained for reproducibility,
 not because they are optimal.
@@ -942,16 +929,15 @@ accepted statistic so a reviewer can inspect the context that supported it.
 \subsection*{A.11 Reproduction checklist}
 
 \begin{itemize}
-\item Environment: Python with \texttt{uv}; dependencies pinned in \texttt{pyproject.toml}.
-\item Tables: the \texttt{-{}-check} mode of \texttt{paper\_artifacts.py} verifies every fragment
-  against the committed results.
-\item Figures: \texttt{analysis/paper\_figures.py} redraws Figures~\ref{fig:categories},
-  \ref{fig:budget}, and~\ref{fig:corruption} from the same result files.
-\item Guards: the paper-artifact and canonical-extraction tests verify the paper contracts and the
-  .708 result.
-\item Live studies: run manifests under \texttt{results/} record the command, git commit, model,
-  seeds, token usage, and cost.
-\item Frozen artifacts: Q1--Q6 files are read-only; new studies write new names.
+\item Environment: the software is written in Python, with every dependency pinned to an exact
+  version.
+\item Tables: an automated check verifies every table against the stored results.
+\item Figures: Figures~\ref{fig:categories}, \ref{fig:budget}, and~\ref{fig:corruption} are
+  redrawn from the same result files.
+\item Tests: automated tests confirm that the paper's numbers match the stored results, including
+  the .708 extraction result.
+\item Live studies: each run records the software version, model, seeds, token usage, and cost.
+\item Frozen results: the Q1--Q6 results are never overwritten; new studies are stored separately.
 \end{itemize}
 
 \end{document}
