@@ -167,9 +167,13 @@ for a, c in [(query, disc), (disc, parse), (parse, extr)]:
 # lane 2 ---------------------------------------------------------------------
 L2 = L1 + LH1 + LANE_GAP
 y2 = L2 + TOP
-y2b = y2 + H + 24
+# Vertical gap between the agent-review row and the human-override row. The
+# two-headed override arrow spans this gap, so it must be tall enough for both
+# arrowheads to read as distinct (24px left them nearly touching).
+ROW_GAP = 40
+y2b = y2 + H + ROW_GAP
 HB = 82
-LH2 = TOP + H + 24 + HB + 10
+LH2 = TOP + H + ROW_GAP + HB + 10
 lane(L2, LH2, "2", "Review and specification", GREEN, ["review decisions", "merge decisions", "parameters.json"])
 claims = b(0, y2, "Claim pool", "reported / derived /<br>inferred; unsupported<br>claims kept", GREEN)
 review = b(1, y2, "Agent review", "accept / reject / defer<br>by population, arm,<br>time point", GREEN, llm=True)
