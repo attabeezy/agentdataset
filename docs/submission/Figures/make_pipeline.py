@@ -157,10 +157,10 @@ def b(col, y, title, body, pal, h=H, **kw):
 L1, LH1 = 0, TOP + H + 10
 lane(L1, LH1, "1", "Evidence acquisition", BLUE, ["sources", "parsed text", "claims.json"])
 y1 = L1 + TOP
-query = b(0, y1, "Research query", "topic +<br>target scope", BLUE)
-disc = b(1, y1, "Discovery", "query expansion,<br>search, dedup,<br>rank sources", BLUE, llm=True)
-parse = b(2, y1, "Fetch + parse", "HTML / PDF to text;<br>8000-char chunks", BLUE)
-extr = b(3, y1, "Claim extraction", "value, evidence<br>passage, source,<br>claim type", BLUE, llm=True)
+query = b(0, y1, "Research query", "the topic and the<br>population to study", BLUE)
+disc = b(1, y1, "Discovery", "searches the web and<br>ranks papers by how<br>useful they look", BLUE, llm=True)
+parse = b(2, y1, "Fetch + parse", "turns web pages and<br>PDFs into text, split<br>into pieces", BLUE)
+extr = b(3, y1, "Claim extraction", "pulls out each number<br>with the sentence<br>that supports it", BLUE, llm=True)
 for a, c in [(query, disc), (disc, parse), (parse, extr)]:
     edge(a, c, exit=(1, 0.5), entry=(0, 0.5))
 
@@ -175,12 +175,12 @@ y2b = y2 + H + ROW_GAP
 HB = 82
 LH2 = TOP + H + ROW_GAP + HB + 10
 lane(L2, LH2, "2", "Review and specification", GREEN, ["review decisions", "merge decisions", "parameters.json"])
-claims = b(0, y2, "Claim pool", "reported / derived /<br>inferred; unsupported<br>claims kept", GREEN)
-review = b(1, y2, "Agent review", "accept / reject / defer<br>by population, arm,<br>time point", GREEN, llm=True)
-merge = b(2, y2, "Cross-source merge", "accepted claims;<br>default: average<br>same-named", GREEN)
-spec = b(3, y2, "Reviewed specification", "marginals + pairwise<br>correlations", GREEN)
-human = b(1, y2b, "Human override", "<font face='Courier New'>review</font> command<br>changes any decision", AMBER, h=HB)
-recon = b(2, y2b, "Reconciliation", "opt-in: match name,<br>unit, context; keep<br>studies apart", GREEN, h=HB, dashed=True)
+claims = b(0, y2, "Claim pool", "every number found,<br>tagged as printed,<br>computed, or guessed", GREEN)
+review = b(1, y2, "Agent review", "keeps, drops, or<br>flags each number<br>by who it describes", GREEN, llm=True)
+merge = b(2, y2, "Cross-source merge", "joins numbers across<br>papers; by default,<br>averages same names", GREEN)
+spec = b(3, y2, "Reviewed specification", "variable summaries<br>and correlations", GREEN)
+human = b(1, y2b, "Human override", "a person can change<br>any of the agent's<br>decisions", AMBER, h=HB)
+recon = b(2, y2b, "Reconciliation", "optional: merges only<br>if names, units, and<br>context match", GREEN, h=HB, dashed=True)
 edge(claims, review, exit=(1, 0.5), entry=(0, 0.5))
 edge(review, merge, exit=(1, 0.5), entry=(0, 0.5))
 edge(merge, spec, exit=(1, 0.5), entry=(0, 0.5))
@@ -200,10 +200,10 @@ L3 = L2 + LH2 + LANE_GAP
 y3 = L3 + TOP
 LH3 = TOP + H + 44
 lane(L3, LH3, "3", "Synthesis and validation", PURPLE, ["data.csv", "DATACARD.md", "run_manifest.json"])
-synth = b(0, y3, "Copula synthesis", "parametric marginals;<br>Gaussian rank<br>transform", PURPLE)
-valid = b(1, y3, "Validation", "sampler: KS, corr.,<br>bias; trust:<br>grounding", PURPLE)
-crit = b(2, y3, "Critique", "continue, adjust<br>noise &#951;, or stop", PURPLE, llm=True)
-best = b(3, y3, "Best table + report", "highest-scoring<br>table and report", PURPLE)
+synth = b(0, y3, "Copula synthesis", "generates rows that<br>match each variable<br>and the correlations", PURPLE)
+valid = b(1, y3, "Validation", "checks the table<br>against its inputs<br>and the evidence", PURPLE)
+crit = b(2, y3, "Critique", "keep going, adjust<br>the noise level,<br>or stop", PURPLE, llm=True)
+best = b(3, y3, "Best table + report", "the best-scoring table<br>and its report", PURPLE)
 edge(synth, valid, exit=(1, 0.5), entry=(0, 0.5))
 edge(valid, crit, exit=(1, 0.5), entry=(0, 0.5))
 edge(crit, best, exit=(1, 0.5), entry=(0, 0.5))
