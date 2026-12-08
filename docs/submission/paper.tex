@@ -37,9 +37,10 @@ passage, an agent or human reviews it, and a Gaussian copula samples the reviewe
 We evaluated the pipeline on three real papers, four benchmark datasets, and a set of diagnostic
 probes. Extraction guided by a query-derived schema reached .708 micro-F1 on prespecified
 statistics. Given exact summary statistics, synthetic tables preserved most ranking signal over 30
-seeds but lost minority-class and nonlinear utility. Two headline results are deliberately
-negative: the internal fidelity score did not move when we corrupted the input statistics, and the
-review gate rejected every unsupported claim but accepted only 3 of 20 gold-verified ones. The system is therefore best read as an assisted,
+seeds but lost minority-class and nonlinear utility. One headline result is deliberately negative:
+the internal fidelity score did not move when we corrupted the input statistics. Given full
+evidence, the review gate accepted all 20 gold-verified claims and rejected 53 of 55 unsupported or
+wrong ones; both misses took a value from the wrong population. The system is therefore best read as an assisted,
 auditable workflow, not as unattended scientific curation or a privacy mechanism.
 \end{abstract}
 
@@ -81,9 +82,11 @@ published statistics and an auditable pipeline built on it; (ii) review and reco
 mechanisms, evaluated as prototypes; (iii) copula diagnostics showing that declared dependence is
 lost mainly through unresolved variable names; and (iv) an evaluation that separates sampler
 consistency from source accuracy. The evaluation is organized around seven questions, from whether
-the pipeline can find and read real papers to whether the review stage works as intended. Its two
-headline findings are negative and are reported as such: the internal score cannot detect upstream
-parameter error, and the current review gate is too conservative to be the default.
+the pipeline can find and read real papers to whether the review stage works as intended. Its
+headline negative finding is reported as such: the internal score cannot detect upstream parameter
+error. The review study also exposed a defect in our own reviewer, which hid most of the evidence
+from the agent; once fixed, review rejects nearly every wrong claim but still misses values taken
+from the wrong population.
 
 \section{Background and Related Work}
 \label{sec:background}
@@ -245,8 +248,9 @@ questions are:
   and local time.
 \item[Q6: Diagnostics.] What does the internal score certify? Parameter corruption and
   correlation-matrix stress tests probe its limits.
-\item[Q7: Review gate.] Does review filter the right claims? The production reviewer is run on saved
-  gold-verified and unsupported claims, and its effect on synthesis and reconciliation is measured.
+\item[Q7: Review gate.] Does review filter the right claims? The reviewer is run on gold-verified
+  claims, unsupported claims, and hard negatives that pair a real passage with a wrong number, and
+  its effect on synthesis and reconciliation is measured.
 \end{description}
 
 \section{Results}
@@ -418,16 +422,56 @@ cannot, however, recover a correlation that was never declared.
 \subsection{Q7: Review gate and reconciliation}
 \label{sec:q7}
 
-The review gate filters unsupported claims reliably but is too conservative to be the default. We
-built 55 claims from three source documents: 20 gold-verified statistics from the two-pass
-hand-curated gold standard, each with its real evidence passage, and 35 recorded unsupported
-extractions without an evidence passage. The production reviewer rejected all 35 unsupported claims
-but accepted only 3 of the 20 gold-verified claims, deferring 12 and rejecting 5. Because the
-unsupported claims carried no passage at all, rejecting them is the easy half of the task. As a result, two of the three sources end with no variables
-left to synthesize (Table~\ref{tab:review_gate}). Reconciliation of the three gold specifications
-kept the one shared variable, age, separate rather than averaging it across incompatible
-studies. These are results about the mechanism and its calibration; they do not show that review
-improves downstream utility.
+Once the reviewer can see the evidence, it separates supported from unsupported claims, and its
+remaining errors are errors of scope. The study reviews 20 gold-verified statistics from the
+two-pass hand-curated gold standard, each with its source passage; 35 recorded unsupported
+extractions, which carry no passage; and 20 hard negatives, each a gold claim with its real passage
+but a wrong number taken from that same passage, such as another arm's value or the paired mean
+reported as the SD. Hard negatives are reviewed in a separate call, so they cannot be caught by
+comparison with the matching gold claim.
+
+The first run of this study exposed a defect in our own system. The reviewer showed the agent only
+the first 300 characters of each passage, and the passages were cut around the first mention of
+each variable rather than around its value, so the agent saw the claimed number for only 1 of the
+20 gold claims. It accepted 3 of them, deferred 12, and rejected 5
+(Table~\ref{tab:review_decisions}). We fixed both problems, anchoring each passage on its printed
+value and showing the agent up to 1200 characters, and reran the study. The reviewer then accepted
+all 20 gold claims, rejected all 35 unsupported ones, and rejected 18 of the 20 hard negatives.
+Every mean--SD swap, wrong variable, and wrong correlation cell was caught; both misses took a value
+from another population's column of the same table row. Across all 75 claims, acceptance precision
+is .91 and recall is 1.00.
+
+After review, every source keeps variables to synthesize, and the CDC specification matches gold
+exactly (Table~\ref{tab:review_gate}). Reconciliation of the three gold specifications kept the one
+shared variable, age, separate rather than averaging it across incompatible studies. These are
+results about the mechanism on a small claim set; they do not show that review improves downstream
+utility.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Claim set & $N$ & Acc. & Def. & Rej. \\
+\midrule
+\multicolumn{5}{l}{\textit{First run: 300-character evidence}} \\
+Gold-verified & 20 & 3 & 12 & 5 \\
+Unsupported & 35 & 0 & 0 & 35 \\
+\midrule
+\multicolumn{5}{l}{\textit{Fixed run: value-anchored evidence}} \\
+Gold-verified & 20 & 20 & 0 & 0 \\
+Unsupported & 35 & 0 & 0 & 35 \\
+HN: Wrong population or arm & 5 & 2 & 0 & 3 \\
+HN: Mean and SD swapped & 5 & 0 & 0 & 5 \\
+HN: Wrong variable & 7 & 0 & 0 & 7 \\
+HN: Wrong correlation cell & 3 & 0 & 0 & 3 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Review decisions (Q7). The first run cut evidence to 300 characters; the fixed
+run shows value-anchored passages. HN rows are hard negatives: a real passage with a wrong number
+from that passage. Gold-verified claims should be accepted and all others rejected.}
+\label{tab:review_decisions}
+\end{center}
 
 \begin{center}
 \small
@@ -438,24 +482,24 @@ Source & Condition & Vars & Pairs & Fid. & Corr. \\
 \midrule
 CDC/NHANES & Gold & 3.0 & 0.0 & 95.3 & 99.3 \\
  & No review gate & 7.0 & 0.0 & 96.7 & 99.4 \\
- & Agent reviewed & 1.0 & 0.0 & 98.7 & 100.0 \\
+ & Agent reviewed & 3.0 & 0.0 & 95.3 & 99.3 \\
 \midrule
 CALERIE RCT & Gold & 3.0 & 0.0 & 95.2 & 96.8 \\
  & No review gate & 12.0 & 0.0 & 96.9 & 96.7 \\
- & Agent reviewed & 0.0 & 0.0 & --- & --- \\
+ & Agent reviewed & 1.0 & 0.0 & 96.0 & 100.0 \\
 \midrule
 Student health & Gold & 4.0 & 3.0 & 97.4 & 98.4 \\
  & No review gate & 7.0 & 3.0 & 97.4 & 98.1 \\
- & Agent reviewed & 0.0 & 0.0 & --- & --- \\
+ & Agent reviewed & 5.0 & 3.0 & 97.1 & 98.2 \\
 \bottomrule
 \end{tabular}
-\captionof{table}{Agentic review gate study (Q7). Vars and Pairs count the variables and
-correlation pairs synthesized; Fid.\ and Corr.\ are sampler scores (--- when nothing is left
-to synthesize). The gold condition is a reduced numeric
-specification synthesized once at fixed noise, so its values are not comparable to the looped Q1
-gold values; the condition without a review gate accepts every claim, including unsupported ones;
-the agent-reviewed condition keeps only claims the production reviewer approved. Metrics are means over 30 seeds at
-fixed noise.}
+\captionof{table}{Synthesis after review in the fixed run (Q7). Vars and Pairs count the variables
+and correlation pairs synthesized; Fid.\ and Corr.\ are sampler scores. The gold condition is a
+reduced numeric specification synthesized once at fixed noise, so its values are not comparable to
+the looped Q1 gold values; the condition without a review gate accepts every gold and unsupported
+claim; the agent-reviewed condition keeps only claims the reviewer approved. CALERIE keeps one
+variable because its other gold rows are category rates, which this study does not turn into
+claims. Metrics are means over 30 seeds at fixed noise.}
 \label{tab:review_gate}
 \end{center}
 
@@ -467,9 +511,11 @@ linear classifier needs: with exact statistics, ROC-AUC on Adult matches trainin
 while minority-class F1, tree models on Pima and German, and nonlinear regression fall short. (ii) The internal fidelity score is a
 statement about the sampler, not about the world; it stayed fixed while the inputs were corrupted
 beyond recognition. (iii) Evidence handling, not sampling, limits the system: extraction recovers
-numbers more reliably than their variable names, and the review gate errs heavily on the side of
-rejection. Both the refinement loop and the review gate fell short of what we expected, which is why
-every component here is measured against a direct baseline rather than assumed to help.
+numbers more reliably than their variable names, and both extraction and review fail most often
+on scope: a value from another population or arm looks right in isolation. The refinement loop fell
+short of what we expected, and the review gate did so until we found that it was hiding the evidence
+from the agent, which is why every component here is measured against a direct baseline rather than
+assumed to help.
 
 \subsection{Limitations}
 \label{sec:limitations}
@@ -490,10 +536,10 @@ user ultimately cares about.
 
 The results point to three concrete next steps.
 
-\paragraph{Calibrating the review gate.} Language-model judges carry known
-biases~\citep{zheng2023}, so the reviewer should be tuned on a balanced set of claims it ought to
-accept and reject, and evaluated by post-review claim F1 rather than by decision counts alone. Until
-then, the human override remains essential.
+\paragraph{Scope-aware review.} The reviewer's remaining errors are wrong-population values, so
+it should be shown the column and arm headers that give a cell its scope, and tested on a larger
+set of such claims. Language-model judges also carry known biases~\citep{zheng2023}, so until the
+reviewer is evaluated at scale, the human override remains essential.
 
 \paragraph{Reconciliation by default.} The reconciliation module should replace averaging in the
 default merge path and be tested on fixtures with unit changes, subgroup differences, and
@@ -897,19 +943,21 @@ datasets, which is a narrow proxy for scientific use.
 
 \paragraph{Internal validity.} Paired splits and fixed seeds control sampling variation, but the
 studies are not fully factorial and the paper does not correct for multiple comparisons across
-seven questions. The review-gate study uses 55 claims from three documents; the 3-of-20 acceptance
-rate is a mechanism finding, not a stable estimate of reviewer accuracy.
+seven questions. The review-gate study uses 75 claims from three documents in a single run of one
+model, and the hard negatives were written by the authors; its rates are mechanism findings, not
+stable estimates of reviewer accuracy, and decisions on borderline claims can vary between runs.
 
 \paragraph{External validity.} Three papers and four datasets cannot represent scientific
 literature. The extraction challenge is synthetic by construction, and the real-paper study is
 extraction-only. The reconciliation module is evaluated on three gold specifications and is not yet
 the default merge path.
 
-\paragraph{Negative results.} Beyond the two headline results, four findings in all are reported
-as negative rather than hidden: the refinement loop is indistinguishable from a noise-matched one-shot copula on downstream utility; the
-review gate rejects all unsupported claims but also rejects or defers most gold-verified ones; the
-internal score cannot detect parameter corruption; and reconciliation is not yet wired into the
-default workflow. Each is a measured result with a stated protocol, and each motivates a concrete
+\paragraph{Negative results.} Four findings in all are reported as negative rather than hidden:
+the refinement loop is indistinguishable from a noise-matched one-shot copula on downstream utility;
+the reviewer as first built hid evidence from the agent and accepted only 3 of 20 gold-verified
+claims, and even after the fix it accepts values from the wrong population; the internal score
+cannot detect parameter corruption; and reconciliation is not yet wired into the default
+workflow. Each is a measured result with a stated protocol, and each motivates a concrete
 next step in the Future Directions section.
 
 \subsection*{A.10 Failure taxonomy}

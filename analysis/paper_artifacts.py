@@ -349,7 +349,7 @@ def _e2e_rows() -> str:
 
 
 def _review_gate_rows() -> str:
-    frame = _read_csv(RESULTS / "review_gate_study_summary.csv")
+    frame = _read_csv(RESULTS / "review_gate_anchored_summary.csv")
     labels = {
         "cdc_nhanes_rural_urban": "CDC/NHANES",
         "calerie_rct": "CALERIE RCT",
@@ -380,6 +380,39 @@ def _review_gate_rows() -> str:
     return "\n".join(lines[:-1]) + "\n"
 
 
+def _review_decision_rows() -> str:
+    """Decision counts by claim set: first (300-character) run, then the fixed run."""
+    first = _read_csv(RESULTS / "review_gate_study_decisions.csv")
+    fixed = _read_csv(RESULTS / "review_gate_anchored_decisions.csv")
+    perturbations = {
+        "wrong_population": "Wrong population or arm",
+        "mean_sd_swap": "Mean and SD swapped",
+        "wrong_variable": "Wrong variable",
+        "wrong_cell": "Wrong correlation cell",
+    }
+
+    def row(label: str, frame: pd.DataFrame) -> str:
+        counts = frame["decision"].value_counts()
+        cells = [len(frame)] + [
+            int(counts.get(d, 0)) for d in ("accepted", "deferred", "rejected")
+        ]
+        return f"{label} & " + " & ".join(str(c) for c in cells) + " \\\\"
+
+    lines = [
+        "\\multicolumn{5}{l}{\\textit{First run: 300-character evidence}} \\\\",
+        row("Gold-verified", first[first["group"].eq("verified")]),
+        row("Unsupported", first[first["group"].eq("unsupported")]),
+        "\\midrule",
+        "\\multicolumn{5}{l}{\\textit{Fixed run: value-anchored evidence}} \\\\",
+        row("Gold-verified", fixed[fixed["group"].eq("verified")]),
+        row("Unsupported", fixed[fixed["group"].eq("unsupported")]),
+    ]
+    hard = fixed[fixed["group"].eq("hard_negative")]
+    for key, label in perturbations.items():
+        lines.append(row(f"HN: {label}", hard[hard["perturbation"].eq(key)]))
+    return "\n".join(lines) + "\n"
+
+
 def render_tables() -> dict[str, str]:
     bodies = {
         "realpapers.tex": _real_paper_rows(),
@@ -393,6 +426,7 @@ def render_tables() -> dict[str, str]:
         "calibration.tex": _calibration_rows(),
         "end_to_end_cost.tex": _e2e_rows(),
         "review_gate.tex": _review_gate_rows(),
+        "review_decisions.tex": _review_decision_rows(),
     }
     # Booktabs rules must be expanded immediately after the final row; placing
     # \bottomrule after an \input boundary makes TeX treat it as misplaced.
@@ -409,6 +443,7 @@ def validate_manifests() -> None:
         RESULTS / "corr_validity_run_manifest.json",
         RESULTS / "fidelity_validity_probe_run_manifest.json",
         RESULTS / "end_to_end_cost_latency_run_manifest.json",
+        RESULTS / "review_gate_anchored_manifest.json",
     ]
     for path in manifests:
         payload = json.loads(path.read_text(encoding="utf-8"))

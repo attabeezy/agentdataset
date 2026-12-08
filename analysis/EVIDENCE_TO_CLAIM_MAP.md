@@ -25,8 +25,8 @@ as part of the frozen real-paper benchmark.
 
 | Claim | Paper location | Evidence | Re-derive or bound |
 |---|---|---|---|
-| The review gate rejects unsupported claims but is conservative on verified ones. | §4.7 (Q7); `tab:review_gate` | `results/review_gate_study_decisions.csv`; `results/review_gate_study_summary.csv` | 35/35 unsupported claims rejected; 3/20 verified accepted, 12 deferred, 5 rejected. Two sources end with no synthesizable variables. This measures the current prompt, not review quality in general. |
-| Reconciliation flags incompatible cross-source measures instead of averaging them. | §4.7 (Q7) | `results/review_gate_study_manifest.json` (`reconciliation_decisions`) | The only shared variable (`age`) is `kept_separate`; no `pooled_average` decisions. |
+| Once shown full evidence, the review gate accepts gold claims and rejects nearly all wrong ones; its misses are wrong-population values. | §4.7 (Q7); `tab:review_decisions`; `tab:review_gate` | `results/review_gate_anchored_decisions.csv`; `results/review_gate_anchored_summary.csv`; `analysis/review_hard_negatives.csv`; first run: `results/review_gate_study_decisions.csv` | Fixed run: 20/20 verified accepted, 35/35 unsupported rejected, 18/20 hard negatives rejected (both misses `wrong_population`); acceptance precision 20/22. First run (300-character evidence): 3/20 verified accepted, 12 deferred, 5 rejected. Single run of one model. |
+| Reconciliation flags incompatible cross-source measures instead of averaging them. | §4.7 (Q7) | `results/review_gate_anchored_manifest.json` (`reconciliation_decisions`) | The only shared variable (`age`) is `kept_separate`; no `pooled_average` decisions. |
 
 ## Downstream utility and baseline-input claims
 
