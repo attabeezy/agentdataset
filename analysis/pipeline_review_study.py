@@ -17,8 +17,12 @@ Outputs (all under results/):
 
 from __future__ import annotations
 
+import argparse
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import requests
 
 import pandas as pd
 
@@ -57,8 +61,58 @@ def _passage(text: str, needle: str, width: int = 600) -> str | None:
     return text[max(0, position - width // 2): position + width // 2]
 
 
+def _value_strings(row: pd.Series) -> list[str]:
+    """Printed forms of a gold value at its recorded precision."""
+    decimals = 2 if pd.isna(row["decimals"]) else int(row["decimals"])
+    text = f"{float(row['value']):.{decimals}f}"
+    forms = [text]
+    if text.startswith("0."):
+        forms.append(text[1:])  # ".64" style used in correlation tables
+    return forms
+
+
+def _label_candidates(row: pd.Series) -> list[str]:
+    """Labels that may name a gold row in the source text."""
+    label = "" if pd.isna(row["source_label"]) else str(row["source_label"])
+    aliases = "" if pd.isna(row["aliases"]) else str(row["aliases"])
+    parts = [label, *label.split(" with "), aliases, *aliases.split()]
+    return [p.strip() for p in parts if len(p.strip()) >= 3]
+
+
+def _value_anchored_passage(
+    text: str, row: pd.Series, width: int = 600, reach: int = 600
+) -> str | None:
+    """Return a window that contains the gold value, nearest to a row label.
+
+    Every occurrence of the printed value is a candidate; the chosen one has the
+    closest preceding label match within ``reach`` characters, and the window is
+    widened backwards to include that label so the reviewer sees both.
+    """
+    labels = [
+        m.end() - len(m.group(0))
+        for cand in _label_candidates(row)
+        for m in re.finditer(rf"(?<!\w){re.escape(cand)}(?!\w)", text, re.I)
+    ]
+    best = None  # (distance, value_pos, label_pos)
+    for form in _value_strings(row):
+        for m in re.finditer(rf"(?<![\d.]){re.escape(form)}(?!\d)", text):
+            before = [p for p in labels if 0 <= m.start() - p <= reach]
+            label_pos = max(before) if before else None
+            distance = m.start() - label_pos if label_pos is not None else reach + 1
+            if best is None or distance < best[0]:
+                best = (distance, m.start(), label_pos)
+    if best is None:
+        return None
+    _, value_pos, label_pos = best
+    start = max(0, value_pos - width // 2)
+    if label_pos is not None:
+        start = min(start, max(0, label_pos - 50))
+    return text[start: value_pos + width // 2]
+
+
 def _claims_for_source(
-    source_id: str, gold: pd.DataFrame, errors: pd.DataFrame, source_text: str
+    source_id: str, gold: pd.DataFrame, errors: pd.DataFrame, source_text: str,
+    passages: str = "label",
 ):
     """Return (claims, claim_group) from verified and recorded unsupported items."""
     claims, groups = [], {}
@@ -66,6 +120,12 @@ def _claims_for_source(
         stat = str(row["statistic_type"])
         if stat not in STATS and stat != "correlation":
             continue
+        if passages == "value":
+            passage = _value_anchored_passage(source_text, row)
+        else:
+            passage = _passage(source_text, str(row["source_label"] or "")) or _passage(
+                source_text, str(row["value"])
+            )
         claim = Claim(
             claim_id=str(row["gold_id"]),
             source_id=source_id,
@@ -78,8 +138,7 @@ def _claims_for_source(
             evidence=EvidenceLocator(
                 source_id=source_id,
                 locator=str(row["page_or_table"] or ""),
-                passage=_passage(source_text, str(row["source_label"] or ""))
-                or _passage(source_text, str(row["value"])),
+                passage=passage,
             ),
             population=(None if pd.isna(row["population"]) else str(row["population"])),
             subgroup=(None if pd.isna(row["subgroup"]) else str(row["subgroup"])),
@@ -134,14 +193,102 @@ def _metrics(params, source, seed: int) -> dict:
     }
 
 
-def run() -> None:
+def _fetch_text(source: pd.Series) -> tuple[str, dict]:
+    """Fetch source text; retry slow full-text XML endpoints with a longer timeout."""
+    text, meta = fetch_parsed_text(source)
+    if text or not str(source.direct_url).endswith("fullTextXML"):
+        return text, meta
+    response = requests.get(source.direct_url, timeout=180)
+    response.raise_for_status()
+    root = ET.fromstring(response.content)
+    text = "\n".join(t.strip() for t in root.itertext() if t.strip())
+    return text, {**meta, "fetch_status": "ok_retry", "parse_status": "ok",
+                  "parsed_characters": len(text)}
+
+
+def _passage_checks(claim: Claim, row: pd.Series | None) -> dict:
+    """Whether a claim's evidence passage shows its value and a row label."""
+    passage = (claim.evidence.passage if claim.evidence else None) or ""
+    if row is None:
+        return {"passage_chars": len(passage), "passage_has_value": False,
+                "passage_has_label": False}
+    return {
+        "passage_chars": len(passage),
+        "passage_has_value": any(
+            re.search(rf"(?<![\d.]){re.escape(f)}(?!\d)", passage)
+            for f in _value_strings(row)
+        ),
+        "passage_has_label": any(
+            c.lower() in passage.lower() for c in _label_candidates(row)
+        ),
+    }
+
+
+def _review_hard_negatives(
+    source_id: str, claims: list, groups: dict, prefix: str, session_dir: Path
+) -> list[dict]:
+    """Review gold claims whose value is replaced by a wrong number from the passage.
+
+    Each hard negative keeps the gold claim's real evidence passage and metadata
+    but carries a value from a neighbouring cell (other population or arm, the
+    paired mean or SD, an adjacent variable, or an adjacent correlation). They
+    are reviewed in their own call, apart from the gold claims, so the agent
+    cannot detect them by spotting two claims that disagree.
+    """
+    spec = pd.read_csv(ANALYSIS_DIR / "review_hard_negatives.csv")
+    verified = {
+        c.claim_id: c for c in claims if groups.get(c.claim_id) == "verified"
+    }
+    negatives, meta = [], {}
+    for _, row in spec.iterrows():
+        gold_claim = verified.get(str(row.gold_id))
+        if gold_claim is None:
+            continue
+        passage = gold_claim.evidence.passage or ""
+        wrong = float(row.wrong_value)
+        if wrong == gold_claim.value:
+            raise AssertionError(f"hard negative equals gold value for {row.gold_id}")
+        if not re.search(rf"(?<![\d.]){re.escape(f'{wrong:g}')}", passage):
+            raise AssertionError(f"wrong value {wrong:g} not in passage for {row.gold_id}")
+        claim_id = f"{row.gold_id}_hn"
+        negatives.append(gold_claim.model_copy(update={
+            "claim_id": claim_id, "value": wrong, "status": "proposed",
+            "review_note": None,
+        }))
+        meta[claim_id] = row
+    if not negatives:
+        return []
+    review = Orchestrator(
+        session_id=f"{prefix}_hardneg_{source_id}",
+        base_dir=str(session_dir), model=MODEL, env_var=ENV_VAR,
+    ).review_claims_with_agent(negatives)
+    return [
+        {
+            "source_id": source_id,
+            "claim_id": claim.claim_id,
+            "group": "hard_negative",
+            "perturbation": meta[claim.claim_id].perturbation,
+            "statistic_type": claim.statistic_type,
+            "decision": claim.status,
+            "review_note": claim.review_note,
+            "passage_chars": len(claim.evidence.passage or ""),
+            "passage_has_value": True,
+            "passage_has_label": True,
+            "passage": claim.evidence.passage,
+        }
+        for claim in review.claims
+    ]
+
+
+def run(passages: str = "label") -> None:
+    prefix = "review_gate_study" if passages == "label" else "review_gate_anchored"
     gold = pd.read_csv(ANALYSIS_DIR / "real_paper_ground_truth.csv")
     errors = pd.read_csv(ANALYSIS_DIR / "real_paper_errors.csv")
     manifest = pd.read_csv(ANALYSIS_DIR / "real_paper_manifest.csv")
     source_ids = [str(s) for s in manifest["source_id"]]
 
     provenance = collect_provenance(
-        f"python analysis/pipeline_review_study.py --model {MODEL}", SEEDS
+        f"python analysis/pipeline_review_study.py --passages {passages}", SEEDS
     )
     # Keep sessions out of the real-paper cache directory: its mere existence
     # un-skips offline tests that expect cached source text to be present.
@@ -151,14 +298,19 @@ def run() -> None:
     raw_rows, decision_rows, fetch_meta_rows, gold_params = [], [], [], {}
     for _, source in manifest.iterrows():
         source_id = str(source.source_id)
-        source_text, fetch_meta = fetch_parsed_text(source)
+        source_text, fetch_meta = _fetch_text(source)
+        if not source_text:
+            raise AssertionError(f"empty source text for {source_id}")
         fetch_meta_rows.append({"source_id": source_id, **fetch_meta})
-        claims, groups = _claims_for_source(source_id, gold, errors, source_text)
+        claims, groups = _claims_for_source(
+            source_id, gold, errors, source_text, passages
+        )
+        gold_rows = {str(r.gold_id): r for _, r in gold.iterrows()}
         if not claims:
             raise AssertionError(f"no claims built for {source_id}")
 
         orchestrator = Orchestrator(
-            session_id=f"review_study_{source_id}",
+            session_id=f"{prefix}_{source_id}",
             base_dir=str(session_dir), model=MODEL, env_var=ENV_VAR,
         )
         review = orchestrator.review_claims_with_agent(claims)
@@ -170,9 +322,16 @@ def run() -> None:
                 "statistic_type": claim.statistic_type,
                 "decision": claim.status,
                 "review_note": claim.review_note,
+                **_passage_checks(claim, gold_rows.get(claim.claim_id)),
+                "passage": (claim.evidence.passage if claim.evidence else None),
             })
 
-        accepted = [c for c in review.claims if c.status in {"accepted", "edited"}]
+        if passages == "value":
+            decision_rows.extend(
+                _review_hard_negatives(source_id, claims, groups, prefix, session_dir)
+            )
+
+        accepted =[c for c in review.claims if c.status in {"accepted", "edited"}]
         reviewed = parameters_from_claims(accepted, source=source_id)
         reviewed.meta.extraction_method = "agent_review"
         unreviewed = parameters_from_claims(
@@ -207,7 +366,7 @@ def run() -> None:
     ]
 
     raw = pd.DataFrame(raw_rows)
-    raw.to_csv(RESULTS_DIR / "review_gate_study_raw.csv", index=False)
+    raw.to_csv(RESULTS_DIR / f"{prefix}_raw.csv", index=False)
     summary = (
         raw.groupby(["source_id", "condition"])[
             ["n_variables", "n_pairs_declared", "n_pairs_applied",
@@ -218,16 +377,17 @@ def run() -> None:
     )
     summary.columns = [f"{a}_{b}" for a, b in summary.columns]
     summary.reset_index().to_csv(
-        RESULTS_DIR / "review_gate_study_summary.csv", index=False
+        RESULTS_DIR / f"{prefix}_summary.csv", index=False
     )
     pd.DataFrame(decision_rows).to_csv(
-        RESULTS_DIR / "review_gate_study_decisions.csv", index=False
+        RESULTS_DIR / f"{prefix}_decisions.csv", index=False
     )
-    write_json(RESULTS_DIR / "review_gate_study_manifest.json", {
+    write_json(RESULTS_DIR / f"{prefix}_manifest.json", {
         **provenance,
         "model": MODEL,
         "fetch": fetch_meta_rows,
         "noise": NOISE,
+        "passages": passages,
         "seeds": list(SEEDS),
         "claim_groups": {"verified": "gold-standard statistics", "unsupported": "recorded unsupported extractions"},
         "reconciliation_decisions": reconciliation,
@@ -235,9 +395,20 @@ def run() -> None:
             [d["method"] for d in reconciliation]
         ).value_counts().to_dict(),
         "review_calls": len(decision_rows),
+        "decision_counts": {
+            group: frame["decision"].value_counts().to_dict()
+            for group, frame in pd.DataFrame(decision_rows).groupby("group")
+        },
     })
     print(f"wrote review-gate study for {len(source_ids)} sources")
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--passages", choices=("label", "value"), default="label",
+        help="label: window at first label mention (original study, "
+        "review_gate_study_*); value: window anchored on the printed value "
+        "(review_gate_anchored_*)",
+    )
+    run(parser.parse_args().passages)

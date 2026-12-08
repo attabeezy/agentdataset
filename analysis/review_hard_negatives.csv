@@ -1,0 +1,21 @@
+gold_id,perturbation,wrong_value,rationale
+cdc_001,wrong_population,42.5,All Rural column of the same row instead of Urban
+cdc_002,mean_sd_swap,55.9,Urban mean reported as the SD
+cdc_003,wrong_population,162.4,All Rural column of the same row instead of Urban
+cdc_004,mean_sd_swap,188.3,Urban mean reported as the SD
+cdc_005,wrong_population,46.4,All Rural age instead of Urban age
+cdc_006,mean_sd_swap,43.4,Urban mean age reported as the SD
+calerie_001,wrong_population,37.9,Ad libitum arm instead of calorie restriction arm
+calerie_002,wrong_population,6.9,Ad libitum arm SD instead of calorie restriction arm SD
+student_001,wrong_variable,13.11,Internet addiction mean attributed to smartphone addiction
+student_002,mean_sd_swap,35.71,Smartphone addiction mean reported as the SD
+student_003,wrong_variable,35.71,Smartphone addiction mean attributed to internet addiction
+student_004,wrong_variable,8.88,Smartphone addiction SD attributed to internet addiction
+student_005,wrong_variable,6.39,Depression mean attributed to loneliness
+student_006,mean_sd_swap,4.89,Loneliness mean reported as the SD
+student_007,wrong_variable,4.89,Loneliness mean attributed to depression
+student_008,wrong_variable,1.66,Loneliness SD attributed to depression
+student_009,wrong_cell,0.22,Smartphone addiction with eHealth literacy instead of with internet addiction
+student_010,wrong_cell,0.31,Internet addiction with loneliness instead of with depression
+student_011,wrong_cell,0.35,Loneliness with sleep quality instead of with depression
+student_012,wrong_variable,28.6,eHealth literacy mean attributed to social support

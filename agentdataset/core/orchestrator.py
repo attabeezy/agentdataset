@@ -32,6 +32,10 @@ from agentdataset.core.validator import Validator
 logger = logging.getLogger(__name__)
 
 MAX_SESSIONS = 3  # oldest session dirs beyond this limit are deleted on startup
+# Evidence shown to the review agent per claim. It must be long enough to hold a
+# table row or result sentence together with its label; an earlier 300-character
+# cut hid the claimed value from the reviewer in most real-paper passages.
+REVIEW_PASSAGE_CHARS = 1200
 AGENTDATASET_CACHE_DIR = ".agentdataset_cache"
 DEFAULT_SESSION_DIR = str(Path(AGENTDATASET_CACHE_DIR) / "sessions")
 
@@ -484,7 +488,7 @@ class Orchestrator:
         for c in review.claims:
             passage = ""
             if c.evidence and c.evidence.passage:
-                passage = str(c.evidence.passage).replace("\n", " ")[:300]
+                passage = str(c.evidence.passage).replace("\n", " ")[:REVIEW_PASSAGE_CHARS]
             rows.append(
                 f"- id={c.claim_id} | variable={c.variable_name} | statistic={c.statistic_type} "
                 f"| value={c.value} | population={c.population} | subgroup={c.subgroup} "

@@ -165,6 +165,21 @@ def test_agent_review_applies_llm_decisions():
     assert all(c.review_note.startswith("agent: ") for c in review.claims)
 
 
+def test_agent_review_shows_value_deep_in_passage():
+    from agentdataset.models.schemas import Claim, EvidenceLocator
+
+    orch = Orchestrator(session_id="review", base_dir=tempfile.mkdtemp(), api_key="sk-test")
+    passage = "x" * 500 + " | Age, y | 38.0 (7.2) |"
+    claim = Claim(
+        claim_id="c1", source_id="src", variable_name="age",
+        statistic_type="mean", value=38.0,
+        evidence=EvidenceLocator(source_id="src", passage=passage),
+    )
+    orch.extractor.llm_call = MagicMock(return_value='{"decisions": []}')
+    orch.review_claims_with_agent([claim])
+    assert "38.0 (7.2)" in orch.extractor.llm_call.call_args[0][0]
+
+
 def test_agent_review_failure_leaves_claims_proposed():
     orch = Orchestrator(session_id="review", base_dir=tempfile.mkdtemp(), api_key="sk-test")
     orch.extractor.llm_call = MagicMock(side_effect=RuntimeError("offline"))
