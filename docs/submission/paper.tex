@@ -20,7 +20,7 @@
 
 \setcounter{secnumdepth}{0}
 
-\title{AgentDataset: Assisted Synthesis of Tabular Data from Published Statistics}
+\title{AgentDataset: Grounding Tabular Data Synthesis in Literature-Extracted Statistics via LLM Agents}
 \author{Anonymous Submission}
 \affiliations{}
 
@@ -98,7 +98,11 @@ methods assume the data holder runs the synthesizer. Our setting is the reverse:
 only what was printed in a paper and must decide which printed numbers to trust. Evidence-synthesis
 methods come closest, rebuilding patient-level data from published survival curves or summary
 statistics~\citep{guyot2012,papadimitropoulou2020,heathers2018}, but they assume the reported
-statistics are already trusted and do not extract or vet them.
+statistics are already trusted and do not extract or vet them. The same holds for SynC, which also
+fits Gaussian copulas to aggregated sources~\citep{li2020sync}, and for recent work in which a
+language model generates records directly from a written description of the target data or its
+statistics~\citep{tornqvist2025,barr2025}. In each case the aggregate inputs are given; here they
+must first be read from papers and checked.
 
 \paragraph{Gaussian copulas.} A copula separates two questions: what each variable looks like on its
 own (its \textit{marginal} distribution) and how the variables move together. A Gaussian copula
