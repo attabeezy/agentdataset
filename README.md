@@ -15,6 +15,8 @@ agentdataset doctor --fix        # creates a .env template and checks dependenci
 agentdataset doctor              # all checks should pass
 ```
 
+The SDV baseline used in the benchmarks is not installed by default because it pulls in PyTorch. It is in the optional `baselines` group and is run on Kaggle; see [AGENTS.md](AGENTS.md).
+
 The default model is `openrouter/auto`; an API key is required even when free models are available.
 
 ## Quick start
