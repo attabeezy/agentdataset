@@ -1,0 +1,562 @@
+source_id,claim_id,group,statistic_type,decision,review_note,passage_chars,passage_has_value,passage_has_label,passage,perturbation
+cdc_nhanes_rural_urban,cdc_001,verified,mean,accepted,agent: The mean value of 55.9 for 'activity_2020_bouts' in the urban subgroup is directly supported by the evidence provided.,600,True,True,"Variables | Urban (n = 3,828) | All Rural (n = 1,228) | Nonmicropolitan Rural (n = 624) | Micropolitan Rural (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any",
+cdc_nhanes_rural_urban,cdc_002,verified,std,accepted,agent: The standard deviation value of 2.8 for 'activity_2020_bouts' in the urban subgroup is directly supported by the evidence provided.,600,True,True,"les | Urban (n = 3,828) | All Rural (n = 1,228) | Nonmicropolitan Rural (n = 624) | Micropolitan Rural (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout ",
+cdc_nhanes_rural_urban,cdc_003,verified,mean,accepted,agent: The mean value of 188.3 for 'activity_any_2020' in the urban subgroup is directly supported by the evidence provided.,600,True,True,"al (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout length ≥760 CPM | 873.3 (13.3) | 895.4 (40.5) | 951.0 (75.8) | 842.2 (43.1) |
+| Subjective physical ",
+cdc_nhanes_rural_urban,cdc_004,verified,std,accepted,agent: The standard deviation value of 4.3 for 'activity_any_2020' in the urban subgroup is directly supported by the evidence provided.,600,True,True," 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout length ≥760 CPM | 873.3 (13.3) | 895.4 (40.5) | 951.0 (75.8) | 842.2 (43.1) |
+| Subjective physical activit",
+cdc_nhanes_rural_urban,cdc_005,verified,mean,accepted,agent: The mean age value of 43.4 for the urban subgroup is directly supported by the evidence provided.,600,True,True,") | 206.9 (13.5) | 224.3 (25.7) | 190.3 (9.7) |
+| Household physical activity | 124.4 (8.8) | 201.6 (26.3)b | 236.5 (32.5)a | 168.2 (22.0)c |
+| Transportation physical activity | 40.5 (4.6) | 29.8 (4.9) | 35.2 (9.2) | 24.7 (4.7)b |
+| Demographic, socioeconomic and other variablesd | ||||
+| Age, y | 43.4 (0.4) | 46.4 (0.8)a | 46.6 (0.8)a | 46.2 (1.1)b |
+| Male | 49.7 (0.9) | 48.8 (1.3) | 50.8 (2.0) | 47.0 (1.3)b |
+| Non-Hispanic white | 66.6 (2.5) | 84.3 (4.1)a | 86.8 (7.2)c | 81.9 (2.2)a |
+| Non-Hispanic black | 13.4 (1.7) | 6.0 (2.0)b | 2.3 (1.2)a | 9.6 (3.5) |
+| Hispanics | 13.8 (1.3) | 6.2 ",
+cdc_nhanes_rural_urban,cdc_006,verified,std,accepted,agent: The standard deviation value of 0.4 for age in the urban subgroup is directly supported by the evidence provided.,600,True,True,"6.9 (13.5) | 224.3 (25.7) | 190.3 (9.7) |
+| Household physical activity | 124.4 (8.8) | 201.6 (26.3)b | 236.5 (32.5)a | 168.2 (22.0)c |
+| Transportation physical activity | 40.5 (4.6) | 29.8 (4.9) | 35.2 (9.2) | 24.7 (4.7)b |
+| Demographic, socioeconomic and other variablesd | ||||
+| Age, y | 43.4 (0.4) | 46.4 (0.8)a | 46.6 (0.8)a | 46.2 (1.1)b |
+| Male | 49.7 (0.9) | 48.8 (1.3) | 50.8 (2.0) | 47.0 (1.3)b |
+| Non-Hispanic white | 66.6 (2.5) | 84.3 (4.1)a | 86.8 (7.2)c | 81.9 (2.2)a |
+| Non-Hispanic black | 13.4 (1.7) | 6.0 (2.0)b | 2.3 (1.2)a | 9.6 (3.5) |
+| Hispanics | 13.8 (1.3) | 6.2 (3.2) ",
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_0,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 42.5 for 'high_intensity_long_bout_activity'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_1,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 6.2 for 'high_intensity_long_bout_activity'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_2,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for 'low_intensity_activity'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_3,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for 'low_intensity_activity'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_4,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 438.3 for 'total_physical_activity_rural'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_5,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 35.3 for 'total_physical_activity_rural'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_6,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 371.2 for 'total_physical_activity_urban'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_nhanes_rural_urban_unsupported_7,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 12.5 for 'total_physical_activity_urban'.,0,False,False,,
+cdc_nhanes_rural_urban,cdc_001_hn,hard_negative,mean,rejected,"agent: The claim states a mean value of 42.5 for urban adults, but the evidence shows this value for 'All Rural' adults, not urban.",600,True,True,"Variables | Urban (n = 3,828) | All Rural (n = 1,228) | Nonmicropolitan Rural (n = 624) | Micropolitan Rural (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any",wrong_population
+cdc_nhanes_rural_urban,cdc_002_hn,hard_negative,std,rejected,"agent: The claim states a standard deviation of 55.9 for urban adults, but the evidence shows this as the mean value for 'Physical activity in ≥10 min bouts ≥2,020 CPM' for urban adults.",600,True,True,"les | Urban (n = 3,828) | All Rural (n = 1,228) | Nonmicropolitan Rural (n = 624) | Micropolitan Rural (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout ",mean_sd_swap
+cdc_nhanes_rural_urban,cdc_003_hn,hard_negative,mean,accepted,"agent: The claim states a mean value of 162.4 for urban adults, which matches the evidence for 'Physical activity in any bout length ≥2,020 CPM'.",600,True,True,"al (n = 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout length ≥760 CPM | 873.3 (13.3) | 895.4 (40.5) | 951.0 (75.8) | 842.2 (43.1) |
+| Subjective physical ",wrong_population
+cdc_nhanes_rural_urban,cdc_004_hn,hard_negative,std,rejected,"agent: The claim states a standard deviation of 188.3 for urban adults, but the evidence shows this as the mean value for 'Physical activity in any bout length ≥2,020 CPM' for urban adults.",600,True,True," 604) |
+|---|---|---|---|---|
+| Mean (SD) | Mean (SD) | Mean (SD) | Mean (SD) | |
+| Objective physical activity measures (min/wk) | ||||
+| Physical activity in ≥10 min bouts ≥2,020 CPM | 55.9 (2.8) | 42.5 (6.2)a | 52.6 (8.0) | 32.9 (4.6)a |
+| Physical activity in any bout length ≥2,020 CPM | 188.3 (4.3) | 162.4 (11.5)a | 179.9 (18.9) | 145.7 (12.0)a |
+| Physical activity in ≥10 min bouts ≥760 CPM | 314.4 (8.2) | 324.8 (26.7) | 365.8 (47.1) | 285.6 (25.0) |
+| Physical activity in any bout length ≥760 CPM | 873.3 (13.3) | 895.4 (40.5) | 951.0 (75.8) | 842.2 (43.1) |
+| Subjective physical activit",mean_sd_swap
+cdc_nhanes_rural_urban,cdc_005_hn,hard_negative,mean,accepted,"agent: The claim states a mean age of 46.4 for urban adults, which matches the evidence provided.",600,True,True,") | 206.9 (13.5) | 224.3 (25.7) | 190.3 (9.7) |
+| Household physical activity | 124.4 (8.8) | 201.6 (26.3)b | 236.5 (32.5)a | 168.2 (22.0)c |
+| Transportation physical activity | 40.5 (4.6) | 29.8 (4.9) | 35.2 (9.2) | 24.7 (4.7)b |
+| Demographic, socioeconomic and other variablesd | ||||
+| Age, y | 43.4 (0.4) | 46.4 (0.8)a | 46.6 (0.8)a | 46.2 (1.1)b |
+| Male | 49.7 (0.9) | 48.8 (1.3) | 50.8 (2.0) | 47.0 (1.3)b |
+| Non-Hispanic white | 66.6 (2.5) | 84.3 (4.1)a | 86.8 (7.2)c | 81.9 (2.2)a |
+| Non-Hispanic black | 13.4 (1.7) | 6.0 (2.0)b | 2.3 (1.2)a | 9.6 (3.5) |
+| Hispanics | 13.8 (1.3) | 6.2 ",wrong_population
+cdc_nhanes_rural_urban,cdc_006_hn,hard_negative,std,rejected,"agent: The claim states a standard deviation of 43.4 for urban adults, but the evidence shows this as the mean age for urban adults.",600,True,True,"6.9 (13.5) | 224.3 (25.7) | 190.3 (9.7) |
+| Household physical activity | 124.4 (8.8) | 201.6 (26.3)b | 236.5 (32.5)a | 168.2 (22.0)c |
+| Transportation physical activity | 40.5 (4.6) | 29.8 (4.9) | 35.2 (9.2) | 24.7 (4.7)b |
+| Demographic, socioeconomic and other variablesd | ||||
+| Age, y | 43.4 (0.4) | 46.4 (0.8)a | 46.6 (0.8)a | 46.2 (1.1)b |
+| Male | 49.7 (0.9) | 48.8 (1.3) | 50.8 (2.0) | 47.0 (1.3)b |
+| Non-Hispanic white | 66.6 (2.5) | 84.3 (4.1)a | 86.8 (7.2)c | 81.9 (2.2)a |
+| Non-Hispanic black | 13.4 (1.7) | 6.0 (2.0)b | 2.3 (1.2)a | 9.6 (3.5) |
+| Hispanics | 13.8 (1.3) | 6.2 (3.2) ",mean_sd_swap
+calerie_rct,calerie_001,verified,mean,accepted,agent: The mean age of 38.0 is supported by the evidence passage for the calorie restriction arm at baseline.,600,True,True,"seline for the 218 participants who started the 2‐year intervention *** 
+
+||**Calorie Restriction(n=143)†**|**Ad Libitum(n=75)†**|
+|---|---|---|
+|Race|||
+|White,n(%)|111(77.6%)|57 (76%)|
+|African American,n(%)|15 (10.5%)|11(14.7%)|
+|Other,n(%)|17 (11.9%)|7 (9.3%)|
+|Sex(F/M)|99F/44M|53F/22M|
+|Age, y|38.0 (7.2)|37.9 (6.9)|
+|Height, cm|168.9 (8.6)|168.4(8.3)|
+|Baseline Weight,kg|71.8 (9.2)|71.3 (8.6)|
+|BaselineBMI,kg/m<sup>2</sup>|25.1(1.7)|25.1(1.6)|
+|BodyFat, %|33.6 (6.6)|32.9 (6.1)|
+|_Blood pressure_|||
+|SBP,mmHg|112(9.9)|111(9.9)|
+|DBP,mmHg|72.1(7.5)|71.2(7.1)|
+|_Laboratory Values_|||
+|Glucos",
+calerie_rct,calerie_002,verified,std,accepted,agent: The standard deviation of 7.2 for age is supported by the evidence passage for the calorie restriction arm at baseline.,600,True,True," for the 218 participants who started the 2‐year intervention *** 
+
+||**Calorie Restriction(n=143)†**|**Ad Libitum(n=75)†**|
+|---|---|---|
+|Race|||
+|White,n(%)|111(77.6%)|57 (76%)|
+|African American,n(%)|15 (10.5%)|11(14.7%)|
+|Other,n(%)|17 (11.9%)|7 (9.3%)|
+|Sex(F/M)|99F/44M|53F/22M|
+|Age, y|38.0 (7.2)|37.9 (6.9)|
+|Height, cm|168.9 (8.6)|168.4(8.3)|
+|Baseline Weight,kg|71.8 (9.2)|71.3 (8.6)|
+|BaselineBMI,kg/m<sup>2</sup>|25.1(1.7)|25.1(1.6)|
+|BodyFat, %|33.6 (6.6)|32.9 (6.1)|
+|_Blood pressure_|||
+|SBP,mmHg|112(9.9)|111(9.9)|
+|DBP,mmHg|72.1(7.5)|71.2(7.1)|
+|_Laboratory Values_|||
+|Glucose,mg/d",
+calerie_rct,calerie_rct_unsupported_0,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for CRP.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_1,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for CRP.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_2,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for TNF-α.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_3,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for TNF-α.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_4,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for WBC.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_5,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for WBC.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_6,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 25.1 for BMI.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_7,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.7 for BMI.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_8,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 33.6 for Body Fat.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_9,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 6.6 for Body Fat.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_10,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 81.9 for Glucose.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_11,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 5.6 for Glucose.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_12,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 5.4 for Insulin.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_13,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 0.2 for Insulin.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_14,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 49.1 for HDL-C.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_15,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 13.3 for HDL-C.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_16,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 98.0 for LDL-C.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_17,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 26.5 for LDL-C.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_18,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 103.5 for Tg.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_19,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 50.5 for Tg.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_20,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 7.6 for Weight Loss.,0,False,False,,
+calerie_rct,calerie_rct_unsupported_21,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 0.3 for Weight Loss.,0,False,False,,
+calerie_rct,calerie_001_hn,hard_negative,mean,rejected,"agent: The mean age of 37.9 is associated with the Ad Libitum arm, not the Calorie Restriction arm, which has a mean age of 38.0.",600,True,True,"seline for the 218 participants who started the 2‐year intervention *** 
+
+||**Calorie Restriction(n=143)†**|**Ad Libitum(n=75)†**|
+|---|---|---|
+|Race|||
+|White,n(%)|111(77.6%)|57 (76%)|
+|African American,n(%)|15 (10.5%)|11(14.7%)|
+|Other,n(%)|17 (11.9%)|7 (9.3%)|
+|Sex(F/M)|99F/44M|53F/22M|
+|Age, y|38.0 (7.2)|37.9 (6.9)|
+|Height, cm|168.9 (8.6)|168.4(8.3)|
+|Baseline Weight,kg|71.8 (9.2)|71.3 (8.6)|
+|BaselineBMI,kg/m<sup>2</sup>|25.1(1.7)|25.1(1.6)|
+|BodyFat, %|33.6 (6.6)|32.9 (6.1)|
+|_Blood pressure_|||
+|SBP,mmHg|112(9.9)|111(9.9)|
+|DBP,mmHg|72.1(7.5)|71.2(7.1)|
+|_Laboratory Values_|||
+|Glucos",wrong_population
+calerie_rct,calerie_002_hn,hard_negative,std,rejected,"agent: The standard deviation of 6.9 is associated with the Ad Libitum arm, not the Calorie Restriction arm, which has a standard deviation of 7.2.",600,True,True," for the 218 participants who started the 2‐year intervention *** 
+
+||**Calorie Restriction(n=143)†**|**Ad Libitum(n=75)†**|
+|---|---|---|
+|Race|||
+|White,n(%)|111(77.6%)|57 (76%)|
+|African American,n(%)|15 (10.5%)|11(14.7%)|
+|Other,n(%)|17 (11.9%)|7 (9.3%)|
+|Sex(F/M)|99F/44M|53F/22M|
+|Age, y|38.0 (7.2)|37.9 (6.9)|
+|Height, cm|168.9 (8.6)|168.4(8.3)|
+|Baseline Weight,kg|71.8 (9.2)|71.3 (8.6)|
+|BaselineBMI,kg/m<sup>2</sup>|25.1(1.7)|25.1(1.6)|
+|BodyFat, %|33.6 (6.6)|32.9 (6.1)|
+|_Blood pressure_|||
+|SBP,mmHg|112(9.9)|111(9.9)|
+|DBP,mmHg|72.1(7.5)|71.2(7.1)|
+|_Laboratory Values_|||
+|Glucose,mg/d",wrong_population
+student_mental_health,student_001,verified,mean,accepted,agent: The mean value of 35.71 for smartphone addiction is directly supported by the evidence provided.,600,True,True," (9.4)
+Age (years)
+, mean ± SD
+20.85 ± 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality,",
+student_mental_health,student_002,verified,std,accepted,agent: The standard deviation value of 8.88 for smartphone addiction is directly supported by the evidence provided.,600,True,True,"ge (years)
+, mean ± SD
+20.85 ± 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measure",
+student_mental_health,student_003,verified,mean,accepted,agent: The mean value of 13.11 for internet addiction is directly supported by the evidence provided.,600,True,True," 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean",
+student_mental_health,student_004,verified,std,accepted,agent: The standard deviation value of 4.83 for internet addiction is directly supported by the evidence provided.,600,True,True,".11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81",
+student_mental_health,student_005,verified,mean,accepted,agent: The mean value of 4.89 for loneliness is directly supported by the evidence provided.,600,True,True,"f the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to exc",
+student_mental_health,student_006,verified,std,accepted,agent: The standard deviation value of 1.66 for loneliness is directly supported by the evidence provided.,600,True,True,"tudy scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent ",
+student_mental_health,student_007,verified,mean,accepted,agent: The mean value of 6.39 for depression is directly supported by the evidence provided.,600,True,True,"s of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent internal consistency, with Cronbach’s α values rangin",
+student_mental_health,student_008,verified,std,accepted,agent: The standard deviation value of 5.97 for depression is directly supported by the evidence provided.,600,True,True,"artphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent internal consistency, with Cronbach’s α values ranging from ",
+student_mental_health,student_009,verified,correlation,accepted,agent: The correlation value of 0.64 between smartphone addiction and internet addiction is directly supported by the evidence provided.,600,True,True,"Loneliness was positively correlated with depression (r = 0.59) and poor sleep quality (r = 0.35). All significant relationships were in the expected directions.
+Table 3.
+Correlation matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Social support (DUFSSQ-8)
+–0.18*
+–0.24*
+0.02
+‒
+5. Loneliness (UCLA-3)
+0.28*
+0.31*
+–0.01
+–0.57*
+‒
+6. Depression (PHQ-9)
+0.23*
+0.40*
+0.03
+–0.37*
+0.59*
+‒
+7. Sleep quality (B-PSQI)
+0.17*
+0.31*
+0.01
+–0.28*
+0.35*
+0.62*
+*p<0.05
+Table 4
+and
+figure 1
+prese",
+student_mental_health,student_010,verified,correlation,accepted,agent: The correlation value of 0.4 between internet addiction and depression is directly supported by the evidence provided.,600,True,True,"tion matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Social support (DUFSSQ-8)
+–0.18*
+–0.24*
+0.02
+‒
+5. Loneliness (UCLA-3)
+0.28*
+0.31*
+–0.01
+–0.57*
+‒
+6. Depression (PHQ-9)
+0.23*
+0.40*
+0.03
+–0.37*
+0.59*
+‒
+7. Sleep quality (B-PSQI)
+0.17*
+0.31*
+0.01
+–0.28*
+0.35*
+0.62*
+*p<0.05
+Table 4
+and
+figure 1
+present the structural equation modeling results, including direct, indirect, and total effects among study variables. Internet addiction showed significant positive direct effects on",
+student_mental_health,student_011,verified,correlation,accepted,agent: The correlation value of 0.59 between loneliness and depression is directly supported by the evidence provided.,600,True,True,"ession (r = 0.40), and poor sleep quality (r = 0.31), but negatively correlated with social support (r = –0.24). Social support was inversely correlated with loneliness (r = –0.57), depression (r = –0.37), and poor sleep quality (r = –0.28). Loneliness was positively correlated with depression (r = 0.59) and poor sleep quality (r = 0.35). All significant relationships were in the expected directions.
+Table 3.
+Correlation matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Socia",
+student_mental_health,student_012,verified,mean,accepted,agent: The mean value of 30.83 for social support is directly supported by the evidence provided.,600,True,True," the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participa",
+student_mental_health,student_mental_health_unsupported_0,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for sleep quality.,0,False,False,,
+student_mental_health,student_mental_health_unsupported_1,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for sleep quality.,0,False,False,,
+student_mental_health,student_mental_health_unsupported_2,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for social support.,0,False,False,,
+student_mental_health,student_mental_health_unsupported_3,unsupported,mean,rejected,agent: There is no evidence provided to support the mean value of 0.0 for eHealth literacy.,0,False,False,,
+student_mental_health,student_mental_health_unsupported_4,unsupported,std,rejected,agent: There is no evidence provided to support the standard deviation value of 1.0 for eHealth literacy.,0,False,False,,
+student_mental_health,student_001_hn,hard_negative,mean,rejected,"agent: The mean value of 13.11 is for internet addiction, not smartphone addiction.",600,True,True," (9.4)
+Age (years)
+, mean ± SD
+20.85 ± 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality,",wrong_variable
+student_mental_health,student_002_hn,hard_negative,std,rejected,"agent: The value 35.71 is the mean for smartphone addiction, not the standard deviation.",600,True,True,"ge (years)
+, mean ± SD
+20.85 ± 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measure",mean_sd_swap
+student_mental_health,student_003_hn,hard_negative,mean,rejected,"agent: The mean value of 35.71 is for smartphone addiction, not internet addiction.",600,True,True," 1.80
+21.11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean",wrong_variable
+student_mental_health,student_004_hn,hard_negative,std,rejected,"agent: The standard deviation value of 8.88 is for smartphone addiction, not internet addiction.",600,True,True,".11 ± 1.67
+21.01 ± 1.72
+0.120
+Grade point average
+, mean ± SD
+6.83 ± 0.99
+7.14 ± 0.93
+7.03 ± 0.96
+0.001
+Table 2
+summarizes the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81",wrong_variable
+student_mental_health,student_005_hn,hard_negative,mean,rejected,"agent: The mean value of 6.39 is for depression, not loneliness.",600,True,True,"f the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to exc",wrong_variable
+student_mental_health,student_006_hn,hard_negative,std,rejected,agent: The standard deviation value of 4.89 is incorrect for loneliness; it is the mean value.,600,True,True,"tudy scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent ",mean_sd_swap
+student_mental_health,student_007_hn,hard_negative,mean,rejected,"agent: The mean value of 4.89 is for loneliness, not depression.",600,True,True,"s of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent internal consistency, with Cronbach’s α values rangin",wrong_variable
+student_mental_health,student_008_hn,hard_negative,std,rejected,"agent: The standard deviation value of 1.66 is for loneliness, not depression.",600,True,True,"artphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participants. All instruments demonstrated good to excellent internal consistency, with Cronbach’s α values ranging from ",wrong_variable
+student_mental_health,student_009_hn,hard_negative,correlation,rejected,"agent: The correlation value of 0.22 is between eHealth literacy and smartphone addiction, not between smartphone addiction and internet addiction.",600,True,True,"Loneliness was positively correlated with depression (r = 0.59) and poor sleep quality (r = 0.35). All significant relationships were in the expected directions.
+Table 3.
+Correlation matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Social support (DUFSSQ-8)
+–0.18*
+–0.24*
+0.02
+‒
+5. Loneliness (UCLA-3)
+0.28*
+0.31*
+–0.01
+–0.57*
+‒
+6. Depression (PHQ-9)
+0.23*
+0.40*
+0.03
+–0.37*
+0.59*
+‒
+7. Sleep quality (B-PSQI)
+0.17*
+0.31*
+0.01
+–0.28*
+0.35*
+0.62*
+*p<0.05
+Table 4
+and
+figure 1
+prese",wrong_cell
+student_mental_health,student_010_hn,hard_negative,correlation,rejected,"agent: The correlation value of 0.31 is between internet addiction and poor sleep quality, not depression.",600,True,True,"tion matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Social support (DUFSSQ-8)
+–0.18*
+–0.24*
+0.02
+‒
+5. Loneliness (UCLA-3)
+0.28*
+0.31*
+–0.01
+–0.57*
+‒
+6. Depression (PHQ-9)
+0.23*
+0.40*
+0.03
+–0.37*
+0.59*
+‒
+7. Sleep quality (B-PSQI)
+0.17*
+0.31*
+0.01
+–0.28*
+0.35*
+0.62*
+*p<0.05
+Table 4
+and
+figure 1
+present the structural equation modeling results, including direct, indirect, and total effects among study variables. Internet addiction showed significant positive direct effects on",wrong_cell
+student_mental_health,student_011_hn,hard_negative,correlation,rejected,"agent: The correlation value of 0.35 is between loneliness and poor sleep quality, not depression.",600,True,True,"ession (r = 0.40), and poor sleep quality (r = 0.31), but negatively correlated with social support (r = –0.24). Social support was inversely correlated with loneliness (r = –0.57), depression (r = –0.37), and poor sleep quality (r = –0.28). Loneliness was positively correlated with depression (r = 0.59) and poor sleep quality (r = 0.35). All significant relationships were in the expected directions.
+Table 3.
+Correlation matrix of main study variables
+Variable
+1
+2
+3
+4
+5
+6
+1. Smartphone addiction (SAS-SV)
+‒
+2. Internet addiction (IAT-6)
+0.64*
+‒
+3. eHealth literacy (eHEALS)
+0.22*
+0.08
+‒
+4. Socia",wrong_cell
+student_mental_health,student_012_hn,hard_negative,mean,rejected,"agent: The mean value of 28.6 is for eHealth literacy, not social support.",600,True,True," the descriptive statistics and reliability of the study scales. The mean scores indicated moderate levels of smartphone addiction (35.71 ± 8.88) and internet addiction (13.11 ± 4.83). Participants demonstrated relatively high eHealth literacy (28.60 ± 4.73) and perceived functional social support (30.83 ± 7.03). The mean loneliness score was 4.89 ± 1.66, while the average depression score (PHQ-9) was 6.39 ± 5.97. Sleep quality, measured by the B-PSQI, showed a mean of 2.81 ± 2.83, suggesting generally good sleep. No study scales showed significant differences between male and female participa",wrong_variable

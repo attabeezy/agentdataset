@@ -192,9 +192,9 @@ def _dataset_to_source_text(dataset: dict) -> str:
     return "\n".join(lines)
 
 
-# SDV is an optional, heavy dependency that may fail to install/import on this
-# Python 3.13 environment. Guard the import so the whole benchmark can still run
-# with the other two synthesizers when SDV is unavailable.
+# SDV is an optional, heavy dependency (the "baselines" group) that is installed on
+# Kaggle, not locally; see AGENTS.md. Guard the import so the whole benchmark can
+# still run with the other two synthesizers when SDV is unavailable.
 try:
     from sdv.single_table import GaussianCopulaSynthesizer
     from sdv.metadata import SingleTableMetadata
