@@ -1,63 +1,61 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# AI assistant sessions and local settings
+.claude/
+20??-??-??-??????-*.txt
+*-local-command-caveat*.txt
+
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
+build/
+dist/
 .venv/
 venv/
-ENV/
-
-# IDE
-.vscode/
-.idea/
-.claude/
-*.swp
-*.swo
-
-# Linting
-.ruff_cache/
 .pytest_cache/
 .pytest_tmp/
-
-# Coverage
+.pytest_run/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
+.ipynb_checkpoints/
 
-# Local secrets
-.env
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
 
-# Git (optional - uncomment if you want a fresh start)
-# .git/
+# Scratch and logs
+tmp/
+logs/
+*.log
+*.bak
 
-# AgentDataset generated/runtime files
+# LaTeX build files (paper.tex and generated tables stay tracked for tests)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+
+# Generated and runtime files
 .agentdataset_cache/
+sessions/
+output/
+
+# Local-only documents
 docs/legacy/
 docs/AuthorKit27/
 docs/AuthorKit27.zip
 docs/review-agent-dataset.pdf
-output/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Claude Code conversation exports (/export)
-*-local-command-caveat*.txt

@@ -268,7 +268,7 @@ CALERIE trial first appears at rank 13, so this result measures whether the targ
 all rather than recall@5. On the prespecified fields, extraction guided by a query-derived schema
 reaches precision .575, recall .920, and .708 micro-F1, compared with .304 for the earlier unguided
 extractor; a prediction counts as correct when it matches a gold item by variable name or value
-(Appendix A.3). In other words, the extractor now finds almost every statistic it is asked for, but
+(Appendix A.2). In other words, the extractor now finds almost every statistic it is asked for, but
 roughly four in ten of its outputs still need to be filtered. The three-paper replicate costs
 \$0.122 and 44.4 seconds over 21 calls (schema derivation plus chunked extraction), about
 \$0.04 per paper. These runs do
@@ -568,108 +568,39 @@ deserve to be believed.
 \bibliography{aaai2027}
 
 \appendix
-\section*{Appendix A: Supplementary Protocols and Results}
+\section*{Appendix A: Supplementary Details}
 \label{sec:appendix}
 
-This appendix is supplementary material and changes no main-text claim. The appendix records how the artifacts are produced (A.1), the design of each
-study (A.2), the definitions behind every reported metric (A.3), and the protocols and full tables
-for the real-paper, extraction, synthesis, diagnostic, and cost studies (A.4--A.8). It closes with
-threats to validity (A.9), a failure taxonomy (A.10), and a reproduction checklist (A.11). The utility
-and review-gate tables
-stay in the main text because they carry headline results; the tables collected here are supporting
-detail.
+\subsection*{A.1 Reproducibility}
 
-\subsection*{A.1 Reproducibility and provenance}
+Every number in the paper comes from a stored result file. Tables and figures are regenerated
+from those files, and automated tests fail if any table, or any prose number that restates one,
+disagrees with them. Each live run records the software version, model, seeds, token usage, and
+cost; the Q1 extraction run, for example, made 21 calls for \$0.122 in 44.4 seconds. Results for
+Q1--Q6 are frozen; later studies, including Q7, write new files rather than overwrite old ones.
 
-Every number in the paper comes from a stored result file in the project repository. The table
-bodies are generated automatically from those files, after checking that each study has the
-expected number of seeds and a complete run record. An automated check fails whenever a table no
-longer matches its result file, so a result cannot change without the paper being regenerated.
-Each live study also records the exact software version it ran on, the model, the seed range,
-token usage, and cost. The run record for query-derived-schema extraction, for example, shows 21
-calls, \$0.122, and 44.4 seconds for the three-paper Q1 result.
+\subsection*{A.2 Metrics}
 
-The repository keeps two evidence tiers. Frozen artifacts support Q1--Q6 and are never overwritten;
-new studies write new result files and new run records. The Q7 review-gate study follows the same rule. This
-separation is deliberate: it prevents a later run from being folded into a frozen table, and it
-lets a reader tell which measurements were collected together. The tables can be regenerated
-from the stored results with a single step, and a test suite then confirms that every table, and
-every number in the prose that restates a table value, agrees with those results.
+\paragraph{Extraction.} Precision, recall, and F1 are micro-averaged over prespecified gold
+statistics. A prediction is a true positive if it matches a gold item by variable name or value.
+The extraction schema is derived from the query, never from the gold labels.
 
-\subsection*{A.2 Experimental design}
+\paragraph{Utility.} Minority-class F1 depends on the decision threshold; ROC-AUC does not. R$^2$
+and RMSE are reported together for regression. TSTR trains on synthetic and tests on real rows;
+TRTR, the ceiling, trains and tests on real rows.
 
-Table~\ref{tab:design} states the manipulated and controlled factors for each question. The design
-is deliberately modular: each question varies one part of the pipeline and holds the rest fixed.
+\paragraph{Sampler diagnostics.} Fidelity, correlation score, KS (chi-square for categorical
+variables), and bias compare the table with its own specification. They show whether the sampler
+reproduced its input, not whether that input is correct.
 
-Two conventions recur. First, paired comparisons share the same data split and the same seed, so a
-difference is attributable to the manipulated factor rather than to sampling variation. Second,
-means are reported over seeds (30 for utility, calibration, and the review gate; 40 paired cells
-per budget for the noise study; five repetitions per case and arm for the extraction challenge).
-Where a study reports a single number, the caption states the unit of replication. The design is
-not fully factorial across questions: each question answers a separate claim, and the paper does
-not pool evidence across tiers.
+\subsection*{A.3 Real papers and extraction (Q1, Q3)}
 
-\begin{center}
-\small
-\setlength{\tabcolsep}{2pt}
-\begin{tabular}{lll}
-\toprule
-Question & Varied & Held fixed \\
-\midrule
-Q1 & Source document & Gold standard \\
-Q2 & Synthesizer, learner, threshold & Train-fold summaries \\
-Q3 & Prompt, case type & Challenge gold \\
-Q4 & Iterations, noise schedule & Domain, seed \\
-Q5 & Pipeline stage & Source document \\
-Q6 & Corruption, matrix source & Specification, data \\
-Q7 & Review decision & Claim set, seeds \\
-\bottomrule
-\end{tabular}
-\captionof{table}{Experimental design matrix. Each row states the manipulated and
-controlled factors for one question.}
-\label{tab:design}
-\end{center}
-
-\subsection*{A.3 Metric definitions and reading guide}
-
-Extraction quality is micro-averaged over all prespecified statistics. A true positive is a
-predicted statistic that matches a gold item by variable name or numeric value; a false positive is
-a predicted statistic with no gold match; a false negative is a gold item that was never recovered.
-Micro-averaging weights every statistic equally across the three papers, so a paper with more
-prespecified fields contributes more to the score. Precision is the fraction of predictions that
-match, recall is the fraction of gold items recovered, and F1 is their harmonic mean. The
-query-derived schema comes from the query and target scope, not from the gold labels; the
-gold-derived schema study is reported only as an upper bound.
-
-Downstream utility uses minority-F1 and ROC-AUC for classification and R$^2$ and RMSE for
-regression. Minority-F1 is computed on the positive class and is sensitive to the decision
-threshold; ROC-AUC is threshold-free and is the fairer comparison when encoded label order differs
-between real and synthetic data. R$^2$ and RMSE are reported together because a synthesizer can
-preserve scale while distorting conditional structure. The TSTR protocol trains on synthetic rows
-and tests on real rows; TRTR trains and tests on real rows and serves as the ceiling.
-
-Sampler diagnostics are computed against the declared specification, not against the source
-population. Fidelity measures how closely generated marginals reproduce the specification;
-correlation score measures how closely generated pairwise associations reproduce the declared
-pairs; KS (or chi-square for categorical variables) measures marginal fit; and bias measures
-systematic displacement. These diagnostics answer a narrow question: did the sampler reproduce the
-input it was given? They cannot answer whether that input is correct. Cost is measured in USD,
-wall seconds, and tokens. The paper keeps these
-groups separate because conflating them is exactly the error that Q6 exposes.
-
-\subsection*{A.4 Real-paper protocol (Q1)}
-
-The three sources were prespecified before any run: a randomized controlled trial (CALERIE), an
-NHANES-based comparison (CDC/NHANES), and a student mental-health survey. Discovery and parsing
-follow the Method section. Extraction derives a schema from the discovery query and target scope,
-then extracts values, evidence passages, and claim types chunk by chunk. The gold standard is a
-separate two-pass hand curation used only for scoring.
-
-Table~\ref{tab:realpapers} reports discovery rank, parse status, extraction F1, and the fidelity of
-synthesis from LLM extractions versus gold statistics. The comparison is extraction-only: the runs
-do not pass through the review gate, and the Q7 study evaluates that gate separately. Three papers
-are enough to expose failure modes but not enough to estimate a population-level extraction rate,
-which is why the paper reports per-source values alongside the micro average.
+The three sources were fixed before any run, and the gold standard is a separate two-pass hand
+curation used only for scoring (Table~\ref{tab:realpapers}). The challenge set has 30 cases in ten
+categories: negated findings, multiple populations, conflicting sections, repeated time points,
+unit mismatches, confidence intervals, table footnotes, scientific notation, irrelevant numbers,
+and SD versus SE (Table~\ref{tab:extraction}). Provider costs are five calls each and describe
+operating cost, not model quality (Table~\ref{tab:provider}).
 
 \begin{center}
 \setlength{\tabcolsep}{2pt}
@@ -688,22 +619,6 @@ fidelity from gold versus LLM statistics. The regex baseline was run only on the
 challenge set (Q3).}
 \label{tab:realpapers}
 \end{center}
-
-\subsection*{A.5 Extraction challenge and provider cost (Q3)}
-
-The challenge set contains 30 cases spanning ten failure categories, with five repetitions per
-case and arm. The three arms are a compressed prompt, a schema-matched natural-language
-prompt, and a regex baseline. The compressed prompt is shorter but less precise; the natural prompt
-is the strongest arm; regex is retained as a near-silent baseline that is precise but recovers
-little. Table~\ref{tab:extraction} reports F1, precision, recall, hallucination rate, context-error
-rate, correct abstention, prompt tokens, and per-call cost. Variable-name accuracy stays in the
-0.44--0.56 range, which is the central difficulty: extracting a number is easier than assigning it
-to the right variable.
-
-Table~\ref{tab:provider} reports provider-level latency and token cost for the extraction call.
-The differences are small relative to discovery, but they matter for repeated extraction runs and
-for choosing a default provider. These measurements are five calls per provider and should be read
-as an operating cost, not as a benchmark of model quality.
 
 \begin{center}
 \setlength{\tabcolsep}{4pt}
@@ -744,15 +659,43 @@ Anthropic & 3.95 & 0.0042 & 379 & 201 \\
 \label{tab:provider}
 \end{center}
 
-\subsection*{A.6 Synthesis and optimization budget (Q4)}
+\subsection*{A.4 Refinement loop (Q4)}
 
-The budget study runs an eight-domain $\times$ five-seed $\times$ six-budget sweep, for 240 cells
-with a fresh synthesizer per cell; Table~\ref{tab:noise} gives the exact values behind
-Figure~\ref{fig:budget}, and the noise-matched control is stored as a separate result alongside
-it. Table~\ref{tab:pivot} comes from the separate
-schedule study (11 sources $\times$ 20 seeds) and compares the shipped schedule with fixed-noise and
-random-search controls at a five-iteration budget. The defaults are retained for reproducibility,
-not because they are optimal.
+Algorithm~\ref{alg:pivot} shrinks the noise level $\eta$ by $\alpha$ after $p$ non-improving
+iterations, otherwise widens it by $\beta$, and resets it every $p\rho$ non-improving iterations.
+Table~\ref{tab:noise} gives the values behind Figure~\ref{fig:budget} (8 domains $\times$ 5 seeds
+per budget); Table~\ref{tab:pivot} is a separate schedule study (11 sources $\times$ 20 seeds). The
+shipped defaults are kept for reproducibility, not because they are optimal.
+
+\begin{algorithm}[t]
+\caption{Refinement loop: synthesis, validation, and critique.}
+\label{alg:pivot}
+\textbf{Input}: reviewed specification $S$, iterations $T$, initial noise $\eta_0$ \\
+\textbf{Parameter}: $\eta_{\min}$, $\eta_{\max}$, $p$, $\alpha$, $\beta$, $\rho$, $p\rho$ \\
+\textbf{Output}: best table and its report
+\begin{algorithmic}[1]
+\STATE $\eta \leftarrow \eta_0$; $b \leftarrow -\infty$; $u \leftarrow 0$
+\FOR{$t = 1$ to $T$}
+  \STATE $D \leftarrow \textsc{Synthesize}(S, \eta)$
+  \STATE $r \leftarrow \textsc{Validate}(D, S, \text{evidence})$
+  \IF{$r.\text{score} > b$}
+    \STATE $b \leftarrow r.\text{score}$; save artifacts; $u \leftarrow 0$
+  \ELSE
+    \STATE $u \leftarrow u + 1$
+    \IF{$u \bmod (p\rho) = 0$}
+      \STATE $\eta \leftarrow \eta_0$
+    \ELSIF{$u \bmod p = 0$}
+      \STATE $\eta \leftarrow \max(\eta_{\min}, \alpha\eta)$
+    \ELSE
+      \STATE $\eta \leftarrow \min(\eta_{\max}, \beta\eta)$
+    \ENDIF
+  \ENDIF
+  \STATE $a \leftarrow \textsc{Critique}(r, \text{evidence})$
+  \STATE halt if $a = \text{stop}$
+\ENDFOR
+\STATE \textbf{return} best saved table
+\end{algorithmic}
+\end{algorithm}
 
 \begin{center}
 \setlength{\tabcolsep}{3pt}
@@ -789,62 +732,14 @@ sources $\times$ 20 seeds), a separate study from Table~\ref{tab:noise}.}
 \label{tab:pivot}
 \end{center}
 
-Algorithm~\ref{alg:pivot} gives the refinement loop used in Q4. It shrinks the noise level $\eta$
-by the exploitation factor $\alpha$ after $p$ non-improving iterations (the patience), otherwise
-widens it by the exploration multiplier $\beta$, and resets it every $p\rho$ non-improving
-iterations, where $\rho$ is the reset interval.
+\subsection*{A.5 Diagnostics, calibration, and cost (Q2, Q5, Q6)}
 
-\begin{algorithm}[t]
-\caption{Refinement loop: synthesis, validation, and critique.}
-\label{alg:pivot}
-\textbf{Input}: reviewed specification $S$, iterations $T$, initial noise $\eta_0$ \\
-\textbf{Parameter}: $\eta_{\min}$, $\eta_{\max}$, $p$, $\alpha$, $\beta$, $\rho$, $p\rho$ \\
-\textbf{Output}: best table and its report
-\begin{algorithmic}[1]
-\STATE $\eta \leftarrow \eta_0$; $b \leftarrow -\infty$; $u \leftarrow 0$
-\FOR{$t = 1$ to $T$}
-  \STATE $D \leftarrow \textsc{Synthesize}(S, \eta)$
-  \STATE $r \leftarrow \textsc{Validate}(D, S, \text{evidence})$
-  \IF{$r.\text{score} > b$}
-    \STATE $b \leftarrow r.\text{score}$; save artifacts; $u \leftarrow 0$
-  \ELSE
-    \STATE $u \leftarrow u + 1$
-    \IF{$u \bmod (p\rho) = 0$}
-      \STATE $\eta \leftarrow \eta_0$
-    \ELSIF{$u \bmod p = 0$}
-      \STATE $\eta \leftarrow \max(\eta_{\min}, \alpha\eta)$
-    \ELSE
-      \STATE $\eta \leftarrow \min(\eta_{\max}, \beta\eta)$
-    \ENDIF
-  \ENDIF
-  \STATE $a \leftarrow \textsc{Critique}(r, \text{evidence})$
-  \STATE halt if $a = \text{stop}$
-\ENDFOR
-\STATE \textbf{return} best saved table
-\end{algorithmic}
-\end{algorithm}
-
-\subsection*{A.7 Diagnostic probes (Q6) and calibration (Q2)}
-
-The corruption probe perturbs the declared specification before synthesis and then measures both
-the internal score and an external distance to real data. Table~\ref{tab:validity} shows that
-reported fidelity, correlation, and KS are invariant to corruption, while external KS rises from
-0.13 to 0.97 and mean error rises from 0.02 to 50.53 standard deviations. This is the clearest
-evidence that the internal score certifies sampler consistency, not source accuracy.
-
-Table~\ref{tab:correlation} separates correlation-matrix validity from applied pairs. Templated,
-gold, and auto-extracted matrices are all positive definite in this sample, yet auto-extracted
-matrices apply none of their declared pairs before repair because variable names fail to resolve.
-Name resolution, not matrix non-positive-definiteness, is the dominant way declared dependence is
-lost on real inputs. The repair path applies every resolvable pair, but it cannot recover a pair
-that was never declared.
-
-Table~\ref{tab:calibration} compares threshold strategies on Adult. Selecting a threshold on
-synthetic validation data raises minority-F1 from .381 to .617 without real test labels, close to
-TRTR under the same strategy (.624). The oracle threshold is an upper bound that
-uses real test labels and is not deployable. Platt and isotonic calibration do not help here, which
-is consistent with the ranking signal already being close to the ceiling while the decision
-boundary remains shifted.
+Corrupting the specification leaves internal fidelity unchanged while external KS rises from 0.13
+to 0.97 (Table~\ref{tab:validity}). Auto-extracted correlation matrices are valid but apply none
+of their pairs until variable names are repaired (Table~\ref{tab:correlation}). On Adult, choosing
+the threshold on synthetic validation data nearly closes the minority-F1 gap; Platt and isotonic
+calibration do not (Table~\ref{tab:calibration}). One dataset costs \$0.017 and 42 seconds, mostly
+network time, excluding human review (Table~\ref{tab:e2e}).
 
 \begin{center}
 \setlength{\tabcolsep}{4pt}
@@ -883,15 +778,25 @@ so only one of five is positive definite.}
 \label{tab:correlation}
 \end{center}
 
-\subsection*{A.8 Cost accounting (Q5)}
-
-Table~\ref{tab:e2e} breaks one finished dataset into API cost, API seconds, network seconds, and
-local seconds. The total is \$0.01686 and 41.84 seconds: 33.06 seconds of network time, 7.80
-seconds of API time across three calls, and under one second of local computation. Discovery
-dominates because web search and fetching are network-bound; synthesis and validation are
-negligible. Human source-review time is excluded, so the figure is a lower bound on the cost of a
-reviewed dataset. The measurements come from instrumented runs on one machine and should be read
-as an order of magnitude, not as a portable latency guarantee.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{1pt}
+\begin{tabular}{lllll}
+\toprule
+Strategy & TRTR & Agent & Indep. & SDV \\
+\midrule
+Uncalibrated ($0.5$) & .542/.586 & .381/.359 & .000/.000 & .112/.102 \\
+Platt ($0.5$) & .541/.587 & .379/.353 & .000/.000 & .113/.085 \\
+Isotonic ($0.5$) & .528/.584 & .347/.338 & .000/.000 & .121/.106 \\
+Threshold on synth.\ val. & .624/.642 & .617/.610 & .387/.386 & .554/.557 \\
+\midrule
+Oracle threshold$^\ddagger$ & .628/.646 & .626/.621 & .436/.414 & .605/.601 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Adult minority-F1 calibration strategies (Q2); cells are LR/HGB.
+$^\ddagger$Uses real test labels: an upper bound, not deployable.}
+\label{tab:calibration}
+\end{center}
 
 \begin{center}
 \setlength{\tabcolsep}{3pt}
@@ -918,78 +823,13 @@ Artifact writing & --- & --- & --- & .08 \\
 \label{tab:e2e}
 \end{center}
 
-\begin{center}
-\footnotesize
-\setlength{\tabcolsep}{1pt}
-\begin{tabular}{lllll}
-\toprule
-Strategy & TRTR & Agent & Indep. & SDV \\
-\midrule
-Uncalibrated ($0.5$) & .542/.586 & .381/.359 & .000/.000 & .112/.102 \\
-Platt ($0.5$) & .541/.587 & .379/.353 & .000/.000 & .113/.085 \\
-Isotonic ($0.5$) & .528/.584 & .347/.338 & .000/.000 & .121/.106 \\
-Threshold on synth.\ val. & .624/.642 & .617/.610 & .387/.386 & .554/.557 \\
-\midrule
-Oracle threshold$^\ddagger$ & .628/.646 & .626/.621 & .436/.414 & .605/.601 \\
-\bottomrule
-\end{tabular}
-\captionof{table}{Adult minority-F1 calibration strategies (Q2); cells are LR/HGB.
-$^\ddagger$Uses real test labels: an upper bound, not deployable.}
-\label{tab:calibration}
-\end{center}
+\subsection*{A.6 Threats to validity}
 
-\subsection*{A.9 Threats to validity and negative results}
-
-\paragraph{Construct validity.} Fidelity and correlation score measure reproduction of the declared
-specification. They are necessary for a usable table but not sufficient for a correct one, and Q6
-shows they are blind to upstream parameter error. External utility is measured on four tabular
-datasets, which is a narrow proxy for scientific use.
-
-\paragraph{Internal validity.} Paired splits and fixed seeds control sampling variation, but the
-studies are not fully factorial and the paper does not correct for multiple comparisons across
-seven questions. The review-gate study uses 75 claims from three documents in a single run of one
-model, and the hard negatives were written by the authors; its rates are mechanism findings, not
-stable estimates of reviewer accuracy, and decisions on borderline claims can vary between runs.
-
-\paragraph{External validity.} Three papers and four datasets cannot represent scientific
-literature. The extraction challenge is synthetic by construction, and the real-paper study is
-extraction-only. The reconciliation module is evaluated on three gold specifications and is not yet
-the default merge path.
-
-\paragraph{Negative results.} Four findings in all are reported as negative rather than hidden:
-the refinement loop is indistinguishable from a noise-matched one-shot copula on downstream utility;
-the reviewer as first built hid evidence from the agent and accepted only 3 of 20 gold-verified
-claims, and even after the fix it accepts values from the wrong population; the internal score
-cannot detect parameter corruption; and reconciliation is not yet wired into the default
-workflow. Each is a measured result with a stated protocol, and each motivates a concrete
-next step in the Future Directions section.
-
-\subsection*{A.10 Failure taxonomy}
-
-The challenge set contains ten recurring categories: negated findings, multiple populations,
-conflicting sections, repeated time points, unit mismatches, confidence intervals, table footnotes,
-scientific notation, irrelevant numbers, and SD-versus-SE distinctions. Each changes the context
-needed to decide whether a number is the right number. Negation flips direction; cohorts and arms
-require scope; conflicting sections require a source choice; repeated time points require a time
-index; units and notation require parsing; footnotes change cell meaning; and SD versus SE changes
-the dispersion being reported.
-
-Figure~\ref{fig:categories} reports the results per category. Because these categories change the
-scope of a claim, not just its surface form, the extraction stage keeps a source locator with every
-accepted statistic so a reviewer can inspect the context that supported it.
-
-\subsection*{A.11 Reproduction checklist}
-
-\begin{itemize}
-\item Environment: the software is written in Python, with every dependency pinned to an exact
-  version.
-\item Tables: an automated check verifies every table against the stored results.
-\item Figures: Figures~\ref{fig:categories}, \ref{fig:budget}, and~\ref{fig:corruption} are
-  redrawn from the same result files.
-\item Tests: automated tests confirm that the paper's numbers match the stored results, including
-  the .708 extraction result.
-\item Live studies: each run records the software version, model, seeds, token usage, and cost.
-\item Frozen results: the Q1--Q6 results are never overwritten; new studies are stored separately.
-\end{itemize}
+Fidelity and correlation scores measure reproduction of the specification and are blind to errors
+in it (Q6). The studies are not fully factorial, and no correction is made for multiple comparisons.
+Three papers and four datasets cannot represent the scientific literature, and the extraction
+challenge is synthetic by construction. The review-gate study is a single run of one model on 75
+claims, with hard negatives written by the authors, so its rates describe the mechanism rather than
+estimate reviewer accuracy.
 
 \end{document}
